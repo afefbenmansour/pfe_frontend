@@ -1,18 +1,19 @@
-import {Box, Button, Container, InputAdornment, Paper, TextField, Typography} from "@mui/material";
+import { Box, Button, Container, InputAdornment, Paper, TextField, Typography } from "@mui/material";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import React, { useState } from "react";
 import LockIcon from "@mui/icons-material/Lock";
 
-const API_CLIENT_SIGNIN = "http://localhost:3000/clients/signin"; // Update to your actual sign-in endpoint
+
+const API_CLIENT_SIGNIN = "http://localhost:3000/clients";
 
 export default function SignIn() {
     const { register, handleSubmit, formState: { errors } } = useForm();
     const navigate = useNavigate();
-    const [isLoading, setIsLoading] = useState(false); // Local state for loading
+    const [isLoading, setIsLoading] = useState(false);
 
-    // Mutation for signing in the client
+
     const { mutate, isError, error } = useMutation({
         mutationFn: async (formData: { contact: string; password: string }) => {
             const response = await fetch(API_CLIENT_SIGNIN, {
@@ -21,23 +22,25 @@ export default function SignIn() {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    email: formData.contact.includes('@') ? formData.contact : null, // Check if it's an email
-                    phone: !formData.contact.includes('@') ? formData.contact : null, // Check if it's a phone
+                    contact: formData.contact,
                     password: formData.password,
                 }),
             });
 
-            if (!response.ok) throw new Error("Invalid email/phone or password");
+            if (!response.ok) throw new Error("Email/téléphone ou mot de passe incorrect");
             return response.json();
         },
         onSuccess: (data) => {
+            // Sauvegarder les données du client dans le localStorage
             localStorage.setItem("client", JSON.stringify(data));
-            navigate("/client/reservation"); // Redirect to reservation page
+            // Rediriger vers la page de réservation
+            navigate("/client/reservation");
         },
         onError: (err: Error) => {
-            setIsLoading(false); // Set isLoading to false if there's an error
+            setIsLoading(false);
         },
     });
+
 
     const onSubmit = async (formData: any) => {
         if (errors.password) {
@@ -45,8 +48,8 @@ export default function SignIn() {
             return;
         }
 
-        setIsLoading(true); // Set loading to true when submitting the form
-        mutate(formData); // Call the mutate function to sign in
+        setIsLoading(true);
+        mutate(formData);
     };
 
     return (
@@ -61,31 +64,31 @@ export default function SignIn() {
                 />
 
                 <form onSubmit={handleSubmit(onSubmit)}>
-                    {/* Email or Phone field */}
+                    {/* Champ Email ou Téléphone */}
                     <Box mb={2}>
                         <TextField
-                            label="Email or Phone"
+                            label="Email ou Téléphone"
                             fullWidth
                             {...register("contact", {
-                                required: "This field is required",
+                                required: "Ce champ est requis",
                                 validate: (value) =>
                                     /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,4}$/.test(value) ||
                                     /^[0-9]{8,15}$/.test(value) ||
-                                    "Enter a valid email or phone number",
+                                    "Entrez un email ou un numéro de téléphone valide",
                             })}
                             error={!!errors.contact}
                         />
                     </Box>
 
-                    {/* Password field */}
+                    {/* Champ Mot de passe */}
                     <Box mb={2}>
                         <TextField
-                            label="Password"
+                            label="Mot de passe"
                             fullWidth
                             type="password"
                             {...register("password", {
-                                required: "Password is required",
-                                minLength: { value: 6, message: "Must contain at least 6 characters" },
+                                required: "Le mot de passe est requis",
+                                minLength: { value: 6, message: "Le mot de passe doit contenir au moins 6 caractères" },
                             })}
                             error={!!errors.password}
                             InputProps={{
@@ -104,27 +107,29 @@ export default function SignIn() {
                         color="primary"
                         fullWidth
                         sx={{ mt: 2 }}
-                        disabled={isLoading} // Disable button while loading
+                        disabled={isLoading}
                     >
-                        {isLoading ? 'Signing in...' : 'Sign in'}
+                        {isLoading ? 'Connexion en cours...' : 'Se connecter'}
                     </Button>
                 </form>
 
+                {/* Affichage d'erreur si la connexion échoue */}
                 {isError && (
                     <Typography variant="body2" color="error" sx={{ mt: 2 }}>
                         {error?.message}
                     </Typography>
                 )}
 
+                {/* Liens pour inscription et mot de passe oublié */}
                 <Typography variant="body2" sx={{ mt: 2 }}>
-                    Don't have an account?{" "}
+                    Vous n'avez pas de compte ?{" "}
                     <a href="/client/auth/SignUp" style={{ color: "#1976d2", textDecoration: "none" }}>
-                        Sign up
+                        S'inscrire
                     </a>
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
                     <a href="/client/auth/ResetPassword" style={{ color: "#1976d2", textDecoration: "none" }}>
-                        Forgot password?
+                        Mot de passe oublié ?
                     </a>
                 </Typography>
             </Paper>

@@ -18,7 +18,7 @@ type FormData = {
 
 export default function SignUp() {
     const { register, handleSubmit, reset, formState: { errors, isValid } } = useForm<FormData>();
-    const { mutate,isError,error,isSuccess } = useCreateClient();
+    const { mutate,isError,error } = useCreateClient();
 
     // Submit function
     const onSubmit: SubmitHandler<FormData> = async (data) => {
@@ -40,7 +40,7 @@ export default function SignUp() {
 
     return (
         <Container maxWidth="sm" sx={{ mt: 4 }}>
-            <Paper elevation={3} sx={{ padding: 3, mt: 3, textAlign: "center" }}>
+            <Paper elevation={3} sx={{ padding: 1, mt: 1, textAlign: "center" }}>
                 <Typography variant="h4" sx={{ mt: 3 }}>Create Client</Typography>
                 <Box mb={2}>
                     <form onSubmit={handleSubmit(onSubmit)}>
