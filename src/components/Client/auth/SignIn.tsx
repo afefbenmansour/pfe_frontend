@@ -31,7 +31,7 @@ export default function SignIn() {
             return response.json();
         },
         onSuccess: (data) => {
-            // Sauvegarder les données du client dans le localStorage
+
             localStorage.setItem("client", JSON.stringify(data));
             // Rediriger vers la page de réservation
             navigate("/client/reservation");
