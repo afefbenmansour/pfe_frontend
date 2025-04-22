@@ -1,27 +1,58 @@
-import * as React from 'react';
-import { styled, useTheme } from '@mui/material/styles';
-import Box from '@mui/material/Box';
-import Drawer from '@mui/material/Drawer';
-import CssBaseline from '@mui/material/CssBaseline';
-import MuiAppBar, { AppBarProps as MuiAppBarProps } from '@mui/material/AppBar';
-import Toolbar from '@mui/material/Toolbar';
-import List from '@mui/material/List';
-import Typography from '@mui/material/Typography';
-import Divider from '@mui/material/Divider';
-import IconButton from '@mui/material/IconButton';
-import MenuIcon from '@mui/icons-material/Menu';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import ListItem from '@mui/material/ListItem';
-import ListItemButton from '@mui/material/ListItemButton';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import HomeIcon from '@mui/icons-material/Home';
-import { ListItemText } from "@mui/material";
-import UsersList from "./list/listUsers";
+import React, { useState } from 'react';
+import {
+    Box,
+    Paper,
+    Typography,
+    Stack,
+    Grid,
+    Avatar,
+    LinearProgress,
+    Button,
+    Card,
+    CardContent,
+    Divider,
+    IconButton,
+    Badge,
+    List,
+    TextField,
+    Drawer,
+    CssBaseline,
+    Toolbar,
+    ListItemIcon,
+    ListItemText,
+    ListItemButton,
+    styled,
+    useTheme,
+   Menu, MenuItem
+} from '@mui/material';
+import {
+    DirectionsCar as CarIcon,
+    People as PeopleIcon,
+    MonetizationOn as PaymentIcon,
+    Schedule as ScheduleIcon,
+    LocationOn as LocationIcon,
+    Star as StarIcon,
+    Notifications as NotificationsIcon,
+    AccountCircle as AccountIcon,
+    Dashboard as DashboardIcon,
+    LocalShipping as FleetIcon,
+    Receipt as BookingIcon,
+    Settings as SettingsIcon,
+    Menu as MenuIcon,
+    ChevronLeft as ChevronLeftIcon,
+    ChevronRight as ChevronRightIcon,
+} from '@mui/icons-material';
+
 import ClientsList from "./list/listClients";
 import DriversList from "./list/listDrivers";
+import {useNavigate} from "react-router-dom";
+import ReservationsPage from "./list/reservationAdmin";
+import SettingsAdmin from "./list/settingsAdmin";
+import {useDrivers, useReservations, useVehicles} from "../../api";
+import EventIcon from "@mui/icons-material/Event";
 
-const drawerWidth = 240;
+// Styles personnalisés
+const drawerWidth = 280;
 
 const Main = styled('main', { shouldForwardProp: (prop) => prop !== 'open' })<{
     open?: boolean;
@@ -32,115 +63,241 @@ const Main = styled('main', { shouldForwardProp: (prop) => prop !== 'open' })<{
         easing: theme.transitions.easing.sharp,
         duration: theme.transitions.duration.leavingScreen,
     }),
-    marginLeft: open ? 0 : `-${drawerWidth}px`,
-}));
-
-interface AppBarProps extends MuiAppBarProps {
-    open?: boolean;
-}
-
-const AppBar = styled(MuiAppBar, {
-    shouldForwardProp: (prop) => prop !== 'open',
-})<AppBarProps>(({ theme, open }) => ({
-    transition: theme.transitions.create(['margin', 'width'], {
-        easing: theme.transitions.easing.sharp,
-        duration: theme.transitions.duration.leavingScreen,
+    marginLeft: `-${drawerWidth}px`,
+    ...(open && {
+        transition: theme.transitions.create('margin', {
+            easing: theme.transitions.easing.easeOut,
+            duration: theme.transitions.duration.enteringScreen,
+        }),
+        marginLeft: 0,
     }),
-    width: open ? `calc(100% - ${drawerWidth}px)` : '100%',
-    marginLeft: open ? `${drawerWidth}px` : 0,
-}));
-
-const DrawerHeader = styled('div')(({ theme }) => ({
-    display: 'flex',
-    alignItems: 'center',
-    padding: theme.spacing(0, 1),
-    ...theme.mixins.toolbar,
-    justifyContent: 'flex-end',
+    backgroundColor: '#f5f7fa',
+    minHeight: '100vh'
 }));
 
 
-function HomePage() {
+
+
+
+
+
+// Composant Dashboard
+const Dashboard = ({ stats, recentBookings }: any) => {
+    const { data: vehicles } = useVehicles();
+    const { data: drivers = [] } = useDrivers();
     return (
-        <Box sx={{ py: 4, textAlign: 'center' }}>
-            <Typography variant="h4">Home Page</Typography>
-            <Typography>Bienvenue sur la page d'accueil !</Typography>
-        </Box>
-    );
-}
+    <>
+        <Typography variant="h4" sx={{ mb: 3 }}>Tableau de bord Transport</Typography>
+
+        <Grid container spacing={3} sx={{ mb: 4 }}>
+            {stats.map((stat: any, index: number) => (
+                <Grid item xs={12} sm={6} md={3} key={index}>
+                    <Card sx={{ height: '100%', borderLeft: `4px solid ${stat.color}` }}>
+                        <CardContent>
+                            <Stack direction="row" alignItems="center" spacing={2}>
+                                <Avatar sx={{ bgcolor: `${stat.color}20`, color: stat.color }}>
+                                    {stat.icon}
+                                </Avatar>
+                                <Box>
+                                    <Typography variant="subtitle2" color="text.secondary">{stat.title}</Typography>
+                                    <Typography variant="h5">{stat.value}</Typography>
+                                </Box>
+                            </Stack>
+                            {stat.progress && (
+                                <Box sx={{ mt: 2 }}>
+                                    <LinearProgress variant="determinate" value={stat.progress} sx={{ height: 8, borderRadius: 4 }} />
+                                </Box>
+                            )}
+                        </CardContent>
+                    </Card>
+                </Grid>
+            ))}
+        </Grid>
+
+        <Grid container spacing={3}>
+            <Grid item xs={12} md={8}>
+                <Paper sx={{ p: 3, mb: 3 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                        <Typography variant="h6">Flotte de véhicules</Typography>
+                        {/*<Button variant="contained" size="small">Voir tout</Button>*/}
+                    </Box>
+                    <Grid container spacing={3}>
+                        {vehicles?.map((vehicle: any) => {
+                            const driver = drivers.find((d: any) => d.id === vehicle.driverId) || vehicle.driver;
+
+                            return (
+                                <Grid item xs={12} sm={6} key={vehicle.id}>
+                                    <Card sx={{ height: '100%' }}>
+                                        <CardContent>
+                                            <Stack direction="row" spacing={2} alignItems="center">
+                                                <Avatar sx={{ bgcolor: 'primary.main' }}>
+                                                    <CarIcon />
+                                                </Avatar>
+                                                <Box>
+                                                    <Typography variant="subtitle1">{vehicle.model}</Typography>
+                                                    <Typography variant="body2" color="text.secondary">{vehicle.plate}</Typography>
+                                                </Box>
+                                            </Stack>
+                                            <Divider sx={{ my: 2 }} />
+                                            <Grid container spacing={1}>
+                                                <Grid item xs={6}>
+                                                    <Typography variant="body2" color="text.secondary">
+                                                        <LocationIcon fontSize="small" sx={{ verticalAlign: 'middle', mr: 0.5 }} />
+                                                        {vehicle.location}
+                                                    </Typography>
+                                                </Grid>
+                                                <Grid item xs={6}>
+                                                    <Typography variant="body2" color="text.secondary">
+                                                        <ScheduleIcon fontSize="small" sx={{ verticalAlign: 'middle', mr: 0.5 }} />
+                                                        {vehicle.status}
+                                                    </Typography>
+                                                </Grid>
+                                                <Grid item xs={6}>
+                                                    <Typography variant="body2" color="text.secondary">
+                                                        Capacité: {vehicle.numbrPlaces}
+                                                    </Typography>
+                                                </Grid>
+                                                <Grid item xs={6}>
+                                                    <Typography variant="body2">
+                                                        <PeopleIcon fontSize="small" color="warning" sx={{ verticalAlign: 'middle', mr: 0.5 }} />
+                                                        {driver ? `${driver.username} ` : 'Non assigné'}
+                                                    </Typography>
+                                                </Grid>
+                                            </Grid>
+                                        </CardContent>
+                                    </Card>
+                                </Grid>
+                            );
+                        })}
 
 
+                    </Grid>
+                </Paper>
+            </Grid>
 
+            <Grid item xs={12} md={4}>
+                <Paper sx={{ p: 3 }}>
+                    <Typography variant="h6" sx={{ mb: 3 }}>Dernières réservations</Typography>
+                    <Stack spacing={2}>
+                        {recentBookings.map((booking: any) => (
+                            <Box key={booking.id} sx={{ p: 2, border: '1px solid #eee', borderRadius: 1 }}>
+                                <Typography variant="subtitle2">{booking.client}</Typography>
+                                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                                    {booking.pickup} → {booking.destination}
+                                </Typography>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+                                    <Typography variant="body2">{booking.date}</Typography>
+                                    <Typography variant="subtitle2">{booking.amount}</Typography>
+                                </Box>
+                            </Box>
+                        ))}
+                    </Stack>
+                </Paper>
+            </Grid>
+        </Grid>
 
-function SidBar({ selectedPage }: { selectedPage: string }) {
-    switch (selectedPage) {
-        case 'home':
-            return <HomePage />;
-        case 'users':
-            return <UsersList />;
-        case 'clients':
-            return <ClientsList />;
-        case 'drivers':
-            return <DriversList />;
-        default:
-            return <Typography variant="h5">Page introuvable</Typography>;
-    }
-}
+        {/*<Paper sx={{ p: 3, mt: 3, height: 300, display: 'flex',*/}
+        {/*    alignItems: 'center', justifyContent: 'center', bgcolor: '#f5f7fa' }}>*/}
+        {/*    <Typography>Carte des véhicules en temps réel</Typography>*/}
+        {/*</Paper>*/}
+    </>
+)};
 
-export default function Home() {
+// Composant principal
+export default function TransportApp() {
     const theme = useTheme();
-    const [open, setOpen] = React.useState(false);
-    const [selectedPage, setSelectedPage] = React.useState('home'); // Page par défaut
+    const { data: vehicles = [] } = useVehicles();
+    const { data: drivers = [] } = useDrivers();
+    const {data:reservation = []} = useReservations();
+    const [open, setOpen] = React.useState(true);
+    const [currentView, setCurrentView] = React.useState('dashboard');
+    const availableVehicles = vehicles.filter(v => v.status === 'available').length;
+    const totalVehicles = vehicles.length;
+    const totalDrivers = drivers.length;
+    const totalReservations = reservation.length;
+    const availableDrivers = drivers.filter(d => d.status === 'Available').length;
 
-    const handleDrawerOpen = () => {
-        setOpen(true);
-    };
+    // Données mock
+    const stats = [
+        {
+            icon: <CarIcon />,
+            title: 'Véhicules disponibles',
+            value: `${availableVehicles}/${totalVehicles}`,
+            progress: (availableVehicles / totalVehicles) * 100,
+            color: '#4caf50'
+        },
+        {
+            icon: <PeopleIcon />,
+            title: 'Chauffeurs disponibles',
+            value: `${availableDrivers}/${totalDrivers}`,
+            progress: totalDrivers > 0 ? (availableDrivers / totalDrivers) * 100 : 0,
+            color: '#2196f3'
+        },
+        {
+            icon: <EventIcon />,
+            title: 'Reservation',
+            value: `${totalReservations}`,
+            // progress: totalReservations > 0 ? (availableDrivers / totalDrivers) * 100 : 0,
+            color: '#2196f3'
+        },
 
-    const handleDrawerClose = () => {
-        setOpen(false);
-    };
+    ];
+    const { data: reservations = [] } = useReservations();
 
-    const NAVIGATION = [
-        {
-            segment: 'home',
-            title: 'Home',
-            icon: <HomeIcon />,
-        },
-        {
-            segment: 'users',
-            title: 'Users',
-            icon: <HomeIcon />
-        },
-        {
-            segment: 'clients',
-            title: 'Clients',
-            icon: <HomeIcon />
-        },
-        {
-            segment: 'drivers',
-            title: 'Drivers',
-            icon: <HomeIcon />,
-        },
+    const recentBookings = [...reservations]
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        .slice(0, 3);
+
+    //
+    // const recentBookings = [
+    //     { id: 1, client: 'Mohamed Amine', date: '12/05/2023', pickup: 'Aéroport CMN', destination: 'Hôtel Sofitel', amount: '350 DH' },
+    //     { id: 2, client: 'Fatima Zahra', date: '11/05/2023', pickup: 'Gare ONCF', destination: 'Place Jamaa El Fna', amount: '120 DH' },
+    //     { id: 3, client: 'Karim Benzema', date: '10/05/2023', pickup: 'Hôtel Hyatt', destination: 'Aéroport RAK', amount: '420 DH' }
+    // ];
+
+    const menuItems = [
+        { text: 'Tableau de bord', icon: <DashboardIcon />, view: 'dashboard' },
+        { text: 'Réservations', icon: <BookingIcon />, view: 'bookings' },
+        { text: 'Drivers', icon: <PeopleIcon />, view: 'drivers' },
+        { text: 'Clients', icon: <AccountIcon />, view: 'clients' },
+        { text: 'Paramètres', icon: <SettingsIcon />, view: 'settings' }
     ];
 
+    const renderView = () => {
+
+        switch(currentView) {
+            case 'dashboard':
+                return <Dashboard stats={stats} vehicles={vehicles} recentBookings={recentBookings} />;
+            case 'clients':
+                return <ClientsList />;
+            case 'drivers':
+                return <DriversList />;
+            case 'bookings' :
+                return <ReservationsPage />
+            case 'settings':
+                return <SettingsAdmin />;
+            default:
+                return <Typography variant="h4">Page non trouvée</Typography>;
+        }
+    };
+    const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+    const openMenu = Boolean(anchorEl);
+
+    const handleMenuOpen = (event: React.MouseEvent<HTMLButtonElement>) => {
+        setAnchorEl(event.currentTarget);
+    };
+
+    const handleMenuClose = () => {
+        setAnchorEl(null);
+    };
+  const navigate = useNavigate();
+    const handleLogout = () => {
+        setAnchorEl(null);
+        navigate('/LoginPage');
+    };
     return (
         <Box sx={{ display: 'flex' }}>
             <CssBaseline />
-            <AppBar position="fixed" open={open}>
-                <Toolbar>
-                    <IconButton
-                        color="inherit"
-                        aria-label="open drawer"
-                        onClick={handleDrawerOpen}
-                        edge="start"
-                        sx={{ mr: 2, ...(open && { display: 'none' }) }}
-                    >
-                        <MenuIcon />
-                    </IconButton>
-                    <Typography variant="h6" noWrap component="div">
-                        Persistent Drawer
-                    </Typography>
-                </Toolbar>
-            </AppBar>
             <Drawer
                 sx={{
                     width: drawerWidth,
@@ -154,26 +311,91 @@ export default function Home() {
                 anchor="left"
                 open={open}
             >
-                <DrawerHeader>
-                    <IconButton onClick={handleDrawerClose}>
-                        {theme.direction === 'ltr' ? <ChevronLeftIcon /> : <ChevronRightIcon />}
-                    </IconButton>
-                </DrawerHeader>
-                <Divider />
+                <Box sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    p: 2,
+                    borderBottom: `1px solid ${theme.palette.divider}`,
+                    backgroundColor: theme.palette.primary.main,
+                    color: theme.palette.primary.contrastText
+                }}>
+                    <CarIcon sx={{ fontSize: 40, mr: 1 }} />
+                    <Typography variant="h6">Transport Louage</Typography>
+                </Box>
                 <List>
-                    {NAVIGATION.map((item) => (
-                        <ListItem key={item.segment} disablePadding>
-                            <ListItemButton onClick={() => setSelectedPage(item.segment)}>
-                                <ListItemIcon>{item.icon}</ListItemIcon>
-                                <ListItemText primary={item.title} />
-                            </ListItemButton>
-                        </ListItem>
+                    {menuItems.map((item) => (
+                        <ListItemButton
+                            key={item.text}
+                            onClick={() => setCurrentView(item.view)}
+                            selected={currentView === item.view}
+                            sx={{
+                                '&.Mui-selected': {
+                                    backgroundColor: theme.palette.action.selected,
+                                    '&:hover': {
+                                        backgroundColor: theme.palette.action.selected,
+                                    }
+                                }
+                            }}
+                        >
+                            <ListItemIcon sx={{ color: currentView === item.view ? theme.palette.primary.main : 'inherit' }}>
+                                {item.icon}
+                            </ListItemIcon>
+                            <ListItemText primary={item.text} />
+                        </ListItemButton>
                     ))}
                 </List>
             </Drawer>
             <Main open={open}>
-                <DrawerHeader />
-                <SidBar selectedPage={selectedPage} />
+                <Box sx={{ flexGrow: 1 }}>
+                    <Box sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        mb: 4,
+                        p: 2,
+                        bgcolor: 'background.paper',
+                        borderRadius: 1,
+                        boxShadow: 1
+                    }}>
+                        <IconButton onClick={() => setOpen(!open)}>
+                            {open ? <ChevronLeftIcon /> : <ChevronRightIcon />}
+                        </IconButton>
+
+                        <Stack direction="row" spacing={2} alignItems="center">
+                            <IconButton>
+                                <Badge badgeContent={3} color="error">
+                                    <NotificationsIcon />
+                                </Badge>
+                            </IconButton>
+                            <Button
+                                variant="outlined"
+                                startIcon={<AccountIcon />}
+                                onClick={handleMenuOpen}
+                            >
+                                Admin
+                            </Button>
+                            <Menu
+                                anchorEl={anchorEl}
+                                open={openMenu}
+                                onClose={handleMenuClose}
+                                anchorOrigin={{
+                                    vertical: 'bottom',
+                                    horizontal: 'right',
+                                }}
+                                transformOrigin={{
+                                    vertical: 'top',
+                                    horizontal: 'right',
+                                }}
+                            >
+                                <MenuItem onClick={handleLogout}>Déconnexion</MenuItem>
+                            </Menu>
+                        </Stack>
+                    </Box>
+
+                    <Box sx={{ p: 2 }}>
+                        {renderView()}
+                    </Box>
+                </Box>
             </Main>
         </Box>
     );

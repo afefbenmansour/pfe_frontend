@@ -7,28 +7,37 @@ import EmailIcon from '@mui/icons-material/Email';
 import LockIcon from '@mui/icons-material/Lock';
 import { useCreateClient } from "../../../api";
 
-// Define types for form validation
+
 type FormData = {
+    id:number;
     username: string;
     email: string;
     password: string;
     phone: string;
     name: string;
+    availableSeats:number;
+    vehicleId:number;
+    routeId:number;
+
 };
 
 export default function SignUp() {
     const { register, handleSubmit, reset, formState: { errors, isValid } } = useForm<FormData>();
     const { mutate,isError,error } = useCreateClient();
 
-    // Submit function
+
     const onSubmit: SubmitHandler<FormData> = async (data) => {
         try {
             mutate({
+                // id:data.id,
                 username: data.username,
                 email: data.email,
                 phone: data.phone,
                 password: data.password,
                 role: "client",
+                availableSeats:data.availableSeats,
+                vehicleId:data.vehicleId,
+                routeId:data.routeId,
             });
             reset();
         } catch (err) {

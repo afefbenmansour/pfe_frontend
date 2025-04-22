@@ -4,21 +4,28 @@ const API_USERS = "http://localhost:3000/users";
 const API_ADMINS = "http://localhost:3000/admins";
 const API_CLIENTS = "http://localhost:3000/clients";
 const API_DRIVERS = "http://localhost:3000/drivers";
+const API_VEHICLES = "http://localhost:3000/vehicles";
+const API_RESERVATION="http://localhost:3000/reservations"
+
 
 
 type User = {
-    // id: string;
+    id: number;
     username: string;
     email: string;
     phone: string;
     password: string;
     role: string;
+    vehicleId:number;
+    availableSeats:number;
+    routeId:number;
 };
 
 
 type Admin = User & { role: "admin" };
 type Client = User & { role: "client" };
-type Driver = User & { role: "driver" };
+type Driver = User & { role: "driver", vehicle:{id:number, numbrPlaces:number}, status:string };
+
 
 // =========================== USERS =========================== //
 export function useUsers() {
@@ -81,6 +88,7 @@ export function useCreateAdmin() {
 }
 
 // =========================== CLIENTS =========================== //
+
 export function useClients() {
     return useQuery({
         queryKey: ["clients"],
@@ -91,13 +99,22 @@ export function useClients() {
         },
     });
 }
-
+type CreateClients = {
+    username: string;
+    email: string;
+    password: string;
+    phone: string;
+    vehicleId: number;
+    routeId: number;
+    availableSeats: number;
+    role:"client";
+}
 
 export function useCreateClient() {
     const queryClient = useQueryClient();
 
-    return useMutation<Response, Error, User>({
-        mutationFn: async (newClient: User) => {
+    return useMutation({
+        mutationFn: async (newClient: CreateClients) => {
             const response = await fetch(API_CLIENTS, {
                 method: 'POST',
                 headers: {
@@ -111,7 +128,7 @@ export function useCreateClient() {
             return response.json();
         },
         onSuccess: () => {
-            // Invalider la requête des clients pour rafraîchir les données
+
             queryClient.invalidateQueries({ queryKey: ['client'] });
         },
         onError: (error) => {
@@ -120,31 +137,455 @@ export function useCreateClient() {
     });
 }
 // =========================== DRIVERS =========================== //
+
 export function useDrivers() {
-    return useQuery({
+    return useQuery<Driver[]>({
         queryKey: ["drivers"],
-        queryFn: async (): Promise<Driver[]> => {
+        queryFn: async () => {
             const response = await fetch(API_DRIVERS);
             if (!response.ok) throw new Error("Erreur lors de la récupération des chauffeurs");
-            return response.json();
+
+            const data = await response.json();
+            console.log("Liste des drivers récupérés :", data);
+            return data;
         },
     });
 }
-
+type CreateDrivers = {
+    username: string;
+    email: string;
+    password: string;
+    phone: string;
+    vehicleId: number;
+    routeId: number;
+    role:"driver";
+}
 export function useCreateDriver() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: async (driver: Omit<Driver, "id">) => {
+        mutationFn: async (driver: CreateDrivers) => {
             const response = await fetch(API_DRIVERS, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(driver),
             });
 
+
+            const data = await response.json();
+
+            console.log("Response status:", response.status);
+            console.log("Response body:", data);
+
             if (!response.ok) throw new Error("Erreur lors de la création du chauffeur");
+
+            return data;
+        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["drivers"] }),
+
+        onError: (error) => {
+            console.error('Erreur lors de la création du driver:', error);
+        },
+    });
+}
+
+
+//===========================availableSeat=======================//
+export const getAvailableSeats = async (routeId: number): Promise<number> => {
+    try {
+        const response = await fetch(`http://localhost:3000/client/available-seats/${routeId}`);
+
+        if (!response.ok) {
+            throw new Error('Failed to fetch available seats');
+        }
+
+        const data = await response.json();
+        return data; // La réponse est attendue comme un nombre de places disponibles
+    } catch (error) {
+        console.error('Error fetching available seats:', error);
+        throw error;
+    }
+};
+
+export const getRouteInfo = async (routeId: number) => {
+    const response = await fetch(`/api/routes/${routeId}`); // Remplacez par l'URL correcte de votre API
+    if (!response.ok) {
+        throw new Error('Failed to fetch route info');
+    }
+    return response.json(); // Renvoie les données de la route
+};
+
+export const updateSeats = async (vehicleId: number, newAvailableSeats: number): Promise<void> => {
+    try {
+        const response = await fetch(`${API_VEHICLES}/${vehicleId}`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ availableSeats: newAvailableSeats }),
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to update seats');
+        }
+    } catch (error) {
+        console.error('Error updating seats:', error);
+        throw error;
+    }
+};
+
+export const notification = async (
+    userId: number,
+    message: string
+): Promise<void> => {
+    try {
+        const response = await fetch('http://localhost:3000/notifications', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ userId, message }),
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to send notification');
+        }
+    } catch (error) {
+        console.error('Error sending notification:', error);
+        throw error;
+    }
+};
+
+//==============update et delete client ==============//
+
+export function useUpdateClient() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ id, updatedData }: { id: number; updatedData: Partial<Client> }) => {
+            const response = await fetch(`${API_CLIENTS}/${id}`, {
+                method: "PATCH", // Ou "PUT" selon votre API
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(updatedData),
+            });
+
+            if (!response.ok) throw new Error("Erreur lors de la mise à jour du client");
+            return response.json();
+        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["clients"] }),
+        onError: (error) => console.error("Erreur lors de la mise à jour du client:", error),
+    });
+}
+
+
+export function useDeleteClient() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (clientId: number) => {
+            const response = await fetch(`${API_CLIENTS}/${clientId}`, {
+                method: "DELETE",
+            });
+
+            if (!response.ok) {
+                throw new Error("Erreur lors de la suppression du client");
+            }
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["clients"] });
+        },
+        onError: (error) => {
+            console.error("Erreur lors de la suppression :", error);
+        },
+    });
+}
+
+
+//=============update et delete driver ===============//
+
+export function useUpdateDriver() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async ({ id, updatedData }: { id: number; updatedData: Partial<Driver> }) => {
+            const response = await fetch(`${API_DRIVERS}/${id}`, {
+                method: "PATCH", // Ou "PUT" selon votre API
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(updatedData),
+            });
+
+            if (!response.ok) throw new Error("Erreur lors de la mise à jour du driver");
             return response.json();
         },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["drivers"] }),
+        onError: (error) => console.error("Erreur lors de la mise à jour du driver:", error),
     });
 }
+
+
+export function useDeleteDriver() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (driverId: number) => {
+            const response = await fetch(`${API_DRIVERS}/${driverId}`, {
+                method: "DELETE",
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Erreur lors de la suppression du driver: ${errorText}`);
+            }
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["drivers"] });
+        },
+        onError: (error) => {
+            console.error("Erreur lors de la suppression du driver :", error);
+        },
+    });
+}
+
+
+
+
+export interface ReservationDetails {
+    id: number;
+    driver: {
+        id: number;
+        firstName: string;
+        lastName: string;
+        phone: string;
+        rating?: number;
+    };
+    vehicle: {
+        id: number;
+        model: string;
+        color: string;
+        licensePlate: string;
+    };
+    route: {
+        id: number;
+        name: string;
+        departure: string;
+        destination: string;
+        departureTime: string;
+        arrivalTime: string;
+        date: string;
+    };
+    status: string;
+    price: number;
+    seatsReserved: number;
+}
+
+export async function fetchReservationDetails(reservationId: number): Promise<ReservationDetails> {
+    const response = await fetch(`/api/reservations/${reservationId}`);
+
+    if (!response.ok) {
+        throw new Error('Failed to fetch reservation details');
+    }
+
+    return response.json();
+}
+
+export async function cancelReservation(reservationId: number): Promise<void> {
+    const response = await fetch(`/api/reservations/${reservationId}/cancel`, {
+        method: 'POST',
+    });
+
+    if (!response.ok) {
+        throw new Error('Failed to cancel reservation');
+    }
+}
+
+
+
+export type Vehicle = {
+    id: number;
+    model: string;
+    brand:string;
+    plate: string;
+    status: string;
+    location: string;
+    nameDriver: string;
+    numbrPlaces: number;
+};
+export function useVehicles() {
+    return useQuery({
+        queryKey: ["vehicles"],
+        queryFn: async (): Promise<Vehicle[]> => {
+            const response = await fetch(API_VEHICLES);
+            if (!response.ok) throw new Error("Erreur lors de la récupération des véhicules");
+            return response.json();
+        },
+    });
+}
+
+
+
+
+type CreateVehicle = {
+    model: string;
+    brand: string;
+    plate: string;
+    numbrPlaces: number;
+    status:string;
+    location: string;
+};
+
+export function useCreateVehicle() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (vehicle: CreateVehicle) => {
+            const response = await fetch(API_VEHICLES, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(vehicle),
+            });
+
+            if (!response.ok) throw new Error("Erreur lors de la création du véhicule");
+            return response.json();
+        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["vehicles"] }),
+        onError: (error) => console.error("Erreur lors de la création du véhicule:", error),
+    });
+}
+
+export interface Route {
+    name: string;
+    departure: string;
+    destination: string;
+}
+export type Reservation = {
+    id: number;
+    date:Date;
+    price: number;
+    status: 'confirmed' | 'pending' | 'cancelled';
+    destination: string;
+    reserved_place: string;
+    client:{
+        id:number,
+        name:string,
+        phone:string,
+    }
+    driver:{
+        id:number,
+        name:string,
+    }
+    route: Route;
+    vehicleId: number;
+};
+export const useReservations = () => {
+    return useQuery({
+        queryKey: ['reservations'],
+        queryFn: async (): Promise<Reservation[]> => {
+            const res = await fetch(API_RESERVATION);
+            if (!res.ok) throw new Error("Erreur lors du chargement des réservations");
+            return res.json();
+        }
+    });
+};
+
+
+// export type CreateReservation = {
+//     status: string;
+//     date: Date;
+//     price: number;
+//     reserved_place: number;
+// };
+//
+// export function useCreateReservation() {
+//     const queryClient = useQueryClient();
+//
+//     return useMutation({
+//         mutationFn: async (newReservation: CreateReservation) => {
+//             const response = await fetch(API_RESERVATION, {
+//                 method: 'POST',
+//                 headers: {
+//                     'Content-Type': 'application/json',
+//                 },
+//                 body: JSON.stringify(newReservation),
+//             });
+//             if (!response.ok) {
+//                 throw new Error('Erreur lors de la création du reservation');
+//             }
+//             return response.json();
+//         },
+//         onSuccess: () => {
+//
+//             queryClient.invalidateQueries({ queryKey: ['reservation'] });
+//         },
+//         onError: (error) => {
+//             console.error('Erreur lors de la création du reservation:', error);
+//         },
+//     });
+// }
+//
+// api.ts
+interface ReservePlacesDto {
+    clientId: number;
+    vehicleId: number;
+    requestedPlaces: number;
+}
+
+export const createReservation = async (data: {
+    vehicleId: number;
+    reserved_place: number;
+    date: Date;
+    price: number;
+    status: string;
+}) => {
+    const reserveDto: ReservePlacesDto = {
+        clientId: 1,
+        vehicleId: data.vehicleId ,
+        requestedPlaces: data.reserved_place,
+    };
+
+    const response = await fetch('http://localhost:3000/availability/reserve', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(reserveDto),
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Reservation failed');
+    }
+
+    return await response.json();
+};
+
+
+
+
+async function fetchData<T>(url: string): Promise<T> {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`Erreur lors de la récupération des données: ${response.statusText}`);
+    }
+    return response.json();
+}
+// export const fetchVehicleAvailability = async (vehicleId: number): Promise<number> => {
+//     const data = await fetchData<{ availablePlaces: number }>(`http://localhost:3000/availability/available-places`);
+//     return data.availablePlaces;
+// };
+export const fetchVehicleAvailability = async (vehicleId: number) => {
+    const res = await fetch(`http://localhost:3000/availability/${vehicleId}/available-places`);
+    if (!res.ok) {
+        const message = await res.text();
+        throw new Error(`Erreur ${res.status}: ${message}`);
+    }
+    const data = await res.json();
+    return data.availablePlaces;
+};
+
+
+// export const fetchVehicleAvailability = async (vehicleId: number): Promise<number> => {
+//     const response = await fetch(`/availability/${vehicleId}/available-places`);
+//     if (!response.ok) throw new Error("Failed to fetch availability");
+//     const data = await response.json();
+//     return data.availablePlaces;
+// };

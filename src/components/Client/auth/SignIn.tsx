@@ -4,50 +4,37 @@ import { useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import React, { useState } from "react";
 import LockIcon from "@mui/icons-material/Lock";
+import AddIcCallIcon from '@mui/icons-material/AddIcCall';
+import EmailIcon from '@mui/icons-material/Email';
 
-
-const API_CLIENT_SIGNIN = "http://localhost:3000/clients";
+const API_CLIENT_SIGNIN = "http://localhost:3000/clients/signin";
 
 export default function SignIn() {
     const { register, handleSubmit, formState: { errors } } = useForm();
     const navigate = useNavigate();
     const [isLoading, setIsLoading] = useState(false);
 
-
     const { mutate, isError, error } = useMutation({
         mutationFn: async (formData: { contact: string; password: string }) => {
             const response = await fetch(API_CLIENT_SIGNIN, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    contact: formData.contact,
-                    password: formData.password,
-                }),
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(formData),
             });
 
             if (!response.ok) throw new Error("Email/téléphone ou mot de passe incorrect");
             return response.json();
         },
         onSuccess: (data) => {
-
             localStorage.setItem("client", JSON.stringify(data));
-            // Rediriger vers la page de réservation
-            navigate("/client/reservation");
+            navigate("/reservation");
         },
-        onError: (err: Error) => {
+        onError: () => {
             setIsLoading(false);
         },
     });
 
-
-    const onSubmit = async (formData: any) => {
-        if (errors.password) {
-            console.log("Password is invalid");
-            return;
-        }
-
+    const onSubmit = (formData: any) => {
         setIsLoading(true);
         mutate(formData);
     };
@@ -57,7 +44,6 @@ export default function SignIn() {
             <Paper elevation={3} sx={{ padding: 4, mt: 5, textAlign: "center" }}>
                 <img
                     width="40%"
-                    height="auto"
                     src="https://previews.123rf.com/images/vitechek/vitechek1912/vitechek191200200/137940092-connexion-de-l-utilisateur-ou-ic%C3%B4ne-d-authentification-symbole-de-la-personne-humaine-vecteur.jpg"
                     alt="Sign-in Icon"
                     loading="lazy"
@@ -77,8 +63,18 @@ export default function SignIn() {
                                     "Entrez un email ou un numéro de téléphone valide",
                             })}
                             error={!!errors.contact}
+                            InputProps={{
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <EmailIcon /> /
+                                        <AddIcCallIcon />
+                                    </InputAdornment>
+                                ),
+
+                            }}
                         />
                     </Box>
+
 
                     {/* Champ Mot de passe */}
                     <Box mb={2}>
@@ -91,6 +87,7 @@ export default function SignIn() {
                                 minLength: { value: 6, message: "Le mot de passe doit contenir au moins 6 caractères" },
                             })}
                             error={!!errors.password}
+                            // helperText={errors.password?.message}
                             InputProps={{
                                 startAdornment: (
                                     <InputAdornment position="start">
@@ -113,14 +110,13 @@ export default function SignIn() {
                     </Button>
                 </form>
 
-                {/* Affichage d'erreur si la connexion échoue */}
                 {isError && (
                     <Typography variant="body2" color="error" sx={{ mt: 2 }}>
                         {error?.message}
                     </Typography>
                 )}
 
-                {/* Liens pour inscription et mot de passe oublié */}
+
                 <Typography variant="body2" sx={{ mt: 2 }}>
                     Vous n'avez pas de compte ?{" "}
                     <a href="/client/auth/SignUp" style={{ color: "#1976d2", textDecoration: "none" }}>
@@ -128,7 +124,7 @@ export default function SignIn() {
                     </a>
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 1 }}>
-                    <a href="/client/auth/ResetPassword" style={{ color: "#1976d2", textDecoration: "none" }}>
+                    <a href="/client/auth/forgotPassword" style={{ color: "#1976d2", textDecoration: "none" }}>
                         Mot de passe oublié ?
                     </a>
                 </Typography>

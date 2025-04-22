@@ -1,9 +1,11 @@
 import React from "react";
-import { Button, Container, Typography, Box, Paper } from "@mui/material";
-import DirectionsCarIcon from "@mui/icons-material/DirectionsCar";
+
+
 import PersonPinIcon from "@mui/icons-material/PersonPin";
-import { useNavigate } from "react-router-dom"; // Using useNavigate
-import AirportShuttleIcon from '@mui/icons-material/AirportShuttle';
+import { useNavigate } from "react-router-dom";
+import {Box, Button, Container, Paper, Typography} from "@mui/material";
+import DirectionsCarIcon from "@mui/icons-material/DirectionsCar"; // Using useNavigate
+
 
 const Login: React.FC = () => {
     const navigate = useNavigate();
@@ -32,7 +34,7 @@ const Login: React.FC = () => {
         >
             <Paper elevation={3} sx={{ padding: 4, textAlign: "center", backgroundColor: 'rgba(255, 255, 255, 0.7)' }}>
 
-                <AirportShuttleIcon sx={{ md: 'flex', mr: 5 }} />
+                {/*<AirportShuttleIcon sx={{ md: 'flex', mr: 5 }} />*/}
 
                 <Typography variant="h4" gutterBottom>
                     Welcome to the Louage Service

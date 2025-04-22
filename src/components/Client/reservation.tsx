@@ -1,137 +1,388 @@
-import React, { useEffect, useState } from 'react';
-import { Autocomplete, Box, Button, Container, Paper, TextField, Typography } from "@mui/material";
-import { Controller, useForm } from "react-hook-form";
-import { DatePicker, TimePicker, LocalizationProvider } from "@mui/x-date-pickers";
-import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import dayjs from "dayjs";
+import React, { useState } from "react";
+import {
+    Box,
+    Container,
+    Paper,
+    Typography,
+    AppBar,
+    Menu,
+    MenuItem,
+    Toolbar,
+    IconButton,
+    Select,
+    TextField,
+    Button,
+    InputAdornment,
+    Grid,
+    Card,
+    CardContent,
+    Divider,
+    Stepper,
+    Step,
+    StepLabel,
+    CircularProgress
+} from "@mui/material";
+import {
+    GoogleMap,
+    LoadScript,
+    Autocomplete,
+    Marker
+} from "@react-google-maps/api";
+import MenuIcon from "@mui/icons-material/Menu";
+import {
+    AccountCircle,
+    LocationOn,
+    Route,
+    DirectionsBus,
+    CheckCircle,
+    ConfirmationNumber
+} from "@mui/icons-material";
+import { useNavigate } from "react-router-dom";
+
+const apiKey = "AIzaSyDnB5FuiHs6YAlsDx_o0drlGXLjfTmCThY";
+
+interface Route {
+    id: string;
+    name: string;
+    destination: string;
+    trajets: Trajet[];
+}
+
+interface Trajet {
+    id: string;
+    name: string;
+    price: number;
+    availableSeats: number;
+    departureTime: string;
+}
 
 export default function Reservation() {
-    const villes = ["Tunis", "Sfax", "Sousse", "Gabès", "Bizerte", "Nabeul", "Jerba", "Tataouin", "Kef", "Kasserine", "Bizerte", "Gbeli", "Touzer", "Gafsa"];
+    const [scriptLoaded, setScriptLoaded] = useState(false);
+    const [scriptError, setScriptError] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [activeStep, setActiveStep] = useState(0);
+    const steps = ['Choisir destination', 'Sélectionner trajet', 'Confirmer réservation'];
+    const [selectedLocation, setSelectedLocation] = useState({
+        lat: 34,
+        lng: 9,
+        address: ""
+    });
+    const [route, setRoute] = useState("");
+    const [trajet, setTrajet] = useState<Trajet | null>(null);
+    const [availableRoutes, setAvailableRoutes] = useState<Route[]>([]);
+    const [availableTrajets, setAvailableTrajets] = useState<Trajet[]>([]);
+    const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
 
-    const [userLocation, setUserLocation] = useState<string | null>(null);
+    const allRoutes: Route[] = [
+        {
+            id: "1",
+            name: "GP1",
+            destination: "Gabès",
+            trajets: [
+                { id: "A1", name: "Gabès - Tunis", price: 25, availableSeats: 4, departureTime: "08:00" },
+                { id: "A2", name: "Gabès - Sousse", price: 20, availableSeats: 2, departureTime: "10:30" },
+                { id: "A3", name: "Gabès - Mednine", price: 15, availableSeats: 0, departureTime: "14:00" },
+            ]
+        },
+        {
+            id: "2",
+            name: "Autoroute",
+            destination: "Gabès",
+            trajets: [
+                { id: "B1", name: "Gabès - Tunis", price: 30, availableSeats: 3, departureTime: "07:00" },
+                { id: "B2", name: "Gabès - Sousse", price: 22, availableSeats: 5, departureTime: "11:00" },
+            ]
+        },
+    ];
 
-    const {
-        register,
-        handleSubmit,
-        control,
-        setValue,
-        formState: { errors },
-    } = useForm();
+    const navigate = useNavigate();
+    const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
+    const onLoad = (auto: google.maps.places.Autocomplete) => {
+        setAutocomplete(auto);
+    };
 
-    useEffect(() => {
-        if ("geolocation" in navigator) {
-            navigator.geolocation.getCurrentPosition(
-                async (position) => {
-                    const { latitude, longitude } = position.coords;
-                    console.log("Latitude:", latitude, "Longitude:", longitude);
-
-                    // Convertir les coordonnées GPS en ville (API de géocodage)
-                    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
-                    const data = await response.json();
-
-                    if (data.address && data.address.city) {
-                        setUserLocation(data.address.city);
-                        setValue("depart", data.address.city); // Auto-remplir la ville de départ
-                    }
-                },
-                (error) => {
-                    console.error("Erreur de localisation :", error);
-                }
-            );
-        } else {
-            console.log("La géolocalisation n'est pas prise en charge par ce navigateur.");
+    const onPlaceChanged = () => {
+        if (autocomplete) {
+            const place = autocomplete.getPlace();
+            if (place.geometry) {
+                const location = {
+                    lat: place.geometry.location?.lat() || 0,
+                    lng: place.geometry.location?.lng() || 0,
+                    address: place.formatted_address || ""
+                };
+                setSelectedLocation(location);
+                findAvailableRoutes(location.address);
+                setActiveStep(1);
+            }
         }
-    }, [setValue]);
+    };
 
-    const onSubmit = (data: any) => {
-        console.log("Réservation :", data);
+    const findAvailableRoutes = (address: string) => {
+        setIsLoading(true);
+        setTimeout(() => {
+            const matchedRoutes = allRoutes.filter(route =>
+                address.toLowerCase().includes(route.destination.toLowerCase())
+            );
+            setAvailableRoutes(matchedRoutes);
+            setAvailableTrajets([]);
+            setRoute("");
+            setTrajet(null);
+            setIsLoading(false);
+        }, 1000);
+    };
+
+    const handleRouteChange = (e: any) => {
+        const selectedRouteId = e.target.value;
+        setRoute(selectedRouteId);
+        const selectedRoute = allRoutes.find(r => r.id === selectedRouteId);
+        if (selectedRoute) {
+            setAvailableTrajets(selectedRoute.trajets);
+            setTrajet(null);
+        }
+    };
+
+    const handleTrajetChange = (e: any) => {
+        const selectedTrajetId = e.target.value;
+        const selected = availableTrajets.find(t => t.id === selectedTrajetId);
+        setTrajet(selected || null);
+        setActiveStep(2);
+    };
+
+    const handleConfirmReservation = () => {
+        if (selectedLocation && route && trajet) {
+            setIsLoading(true);
+            setTimeout(() => {
+                navigate("/availability", {
+                    state: {
+                        location: selectedLocation,
+                        route,
+                        trajet
+                    }
+                });
+                setIsLoading(false);
+            }, 1500);
+        }
+    };
+
+    const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
+        setAnchorEl(event.currentTarget);
+    };
+
+    const handleClose = () => {
+        setAnchorEl(null);
+    };
+
+    const renderStepContent = (step: number) => {
+        switch (step) {
+            case 0:
+                return (
+                    <Box sx={{ width: '100%' }}>
+                        <Typography variant="h6" gutterBottom sx={{ mb: 2 }}>
+                            Où souhaitez-vous aller ?
+                        </Typography>
+                        <Autocomplete onLoad={onLoad} onPlaceChanged={onPlaceChanged}>
+                            <TextField
+                                fullWidth
+                                placeholder="Entrez votre destination"
+                                variant="outlined"
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <LocationOn color="primary" />
+                                        </InputAdornment>
+                                    ),
+                                    sx: {
+                                        borderRadius: "12px",
+                                        backgroundColor: "#f9f9f9"
+                                    }
+                                }}
+                            />
+                        </Autocomplete>
+                    </Box>
+                );
+
+            case 1:
+                return (
+                    <Box sx={{ width: '100%' }}>
+                        <Typography variant="h6" gutterBottom sx={{ mb: 2 }}>
+                            Choisissez votre trajet
+                        </Typography>
+
+                        <Select
+                            fullWidth
+                            value={route}
+                            onChange={handleRouteChange}
+                            displayEmpty
+                            variant="outlined"
+                            disabled={availableRoutes.length === 0 || isLoading}
+                            sx={{ mb: 2 }}
+                            startAdornment={
+                                <InputAdornment position="start">
+                                    <Route color="primary" />
+                                </InputAdornment>
+                            }
+                        >
+                            <MenuItem value="" disabled>
+                                {availableRoutes.length === 0
+                                    ? "Aucune route disponible"
+                                    : "Sélectionnez une route"}
+                            </MenuItem>
+                            {availableRoutes.map((route) => (
+                                <MenuItem key={route.id} value={route.id}>
+                                    {route.name} - {route.destination}
+                                </MenuItem>
+                            ))}
+                        </Select>
+
+                        {route && (
+                            <Select
+                                fullWidth
+                                value={trajet?.id || ""}
+                                onChange={handleTrajetChange}
+                                displayEmpty
+                                variant="outlined"
+                                disabled={availableTrajets.length === 0 || isLoading}
+                                startAdornment={
+                                    <InputAdornment position="start">
+                                        <DirectionsBus color="primary" />
+                                    </InputAdornment>
+                                }
+                            >
+                                <MenuItem value="" disabled>
+                                    {availableTrajets.length === 0
+                                        ? "Sélectionnez d'abord une route"
+                                        : "Choisissez un trajet"}
+                                </MenuItem>
+                                {availableTrajets.map((trajet) => (
+                                    <MenuItem
+                                        key={trajet.id}
+                                        value={trajet.id}
+                                        disabled={trajet.availableSeats === 0}
+                                    >
+                                        {trajet.name} - {trajet.departureTime} - {trajet.price}€
+                                        {trajet.availableSeats === 0 ? " (Complet)" : ` (${trajet.availableSeats} places)`}
+                                    </MenuItem>
+                                ))}
+                            </Select>
+                        )}
+                    </Box>
+                );
+
+            case 2:
+                return (
+                    <Box sx={{ width: '100%' }}>
+                        <Typography variant="h6" gutterBottom sx={{ mb: 2 }}>
+                            Confirmez votre réservation
+                        </Typography>
+
+                        <Card sx={{ mb: 3 }}>
+                            <CardContent>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                                    Détails du trajet
+                                </Typography>
+                                <Typography>
+                                    <strong>Destination:</strong> {selectedLocation.address}
+                                </Typography>
+                                <Typography>
+                                    <strong>Trajet:</strong> {trajet?.name}
+                                </Typography>
+                                <Typography>
+                                    <strong>Heure de départ:</strong> {trajet?.departureTime}
+                                </Typography>
+                                <Typography>
+                                    <strong>Prix:</strong> {trajet?.price}€
+                                </Typography>
+                            </CardContent>
+                        </Card>
+
+                        <Button
+                            fullWidth
+                            variant="contained"
+                            onClick={handleConfirmReservation}
+                            disabled={!trajet || isLoading}
+                            startIcon={isLoading ? <CircularProgress size={24} /> : <CheckCircle />}
+                        >
+                            {isLoading ? "Traitement..." : "Confirmer la réservation"}
+                        </Button>
+                    </Box>
+                );
+
+            default:
+                return null;
+        }
     };
 
     return (
-        <Container maxWidth="sm" sx={{ minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center" }}>
-            <Paper elevation={2} sx={{ padding: 4, mt: 2, textAlign: "center" }}>
-                <Typography variant="h4" gutterBottom>
-                    Réservation
-                </Typography>
-                <form onSubmit={handleSubmit(onSubmit)}>
+        <Box sx={{ backgroundColor: "#f5f9ff", minHeight: "100vh" }}>
+            <AppBar position="static" sx={{ backgroundColor: "#1976d2", mb: 4 }}>
+                <Toolbar>
+                    <IconButton size="large" edge="start" color="inherit" sx={{ mr: 2 }} onClick={() => navigate('/')}>
+                        <MenuIcon />
+                    </IconButton>
+                    <Typography variant="h6" sx={{ flexGrow: 1 }}>Transport Louage</Typography>
+                    <div>
+                        <IconButton size="large" onClick={handleMenu} color="inherit">
+                            <AccountCircle />
+                        </IconButton>
+                        <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleClose}>
+                            <MenuItem onClick={() => navigate("/profile")}>Mon profil</MenuItem>
+                            {/*<MenuItem onClick={() => navigate("/reservations")}>Mes réservations</MenuItem>*/}
+                            <Divider />
+                            <MenuItem onClick={() => navigate("/")}>Déconnexion</MenuItem>
+                        </Menu>
+                    </div>
+                </Toolbar>
+            </AppBar>
 
-                    {/* Ville de départ */}
-                    <Box mb={3}>
-                        <Controller
-                            name="depart"
-                            control={control}
-                            rules={{ required: "Ville de départ requise" }}
-                            render={({ field }) => (
-                                <Autocomplete
-                                    options={villes}
-                                    value={field.value || userLocation || ""}
-                                    renderInput={(params) => (
-                                        <TextField {...params} label="Ville de départ" error={!!errors.depart} />
-                                    )}
-                                    onChange={(_, value) => field.onChange(value)}
-                                />
-                            )}
-                        />
-                    </Box>
+            <Container maxWidth="lg">
+                <Paper elevation={3} sx={{ p: 4, mb: 4, borderRadius: 3 }}>
+                    <Typography variant="h4" gutterBottom sx={{ textAlign: "center" }}>
+                        Réserver votre trajet
+                    </Typography>
 
-                    {/* Ville d'arrivée */}
-                    <Box mb={2}>
-                        <Controller
-                            name="arrivee"
-                            control={control}
-                            rules={{ required: "Ville d'arrivée requise" }}
-                            render={({ field }) => (
-                                <Autocomplete
-                                    options={villes}
-                                    renderInput={(params) => (
-                                        <TextField {...params} label="Ville d'arrivée" error={!!errors.arrivee} />
-                                    )}
-                                    onChange={(_, value) => field.onChange(value)}
-                                />
-                            )}
-                        />
-                    </Box>
+                    <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 4 }}>
+                        {steps.map((label) => (
+                            <Step key={label}><StepLabel>{label}</StepLabel></Step>
+                        ))}
+                    </Stepper>
 
-                    {/* Date du voyage */}
-                    <Box mb={2}>
-                        <LocalizationProvider dateAdapter={AdapterDayjs}>
-                            <Controller
-                                name="date"
-                                control={control}
-                                rules={{ required: "Date requise" }}
-                                render={({ field }) => (
-                                    <DatePicker
-                                        label="Date du voyage"
-                                        onChange={(date: dayjs.Dayjs | null) => field.onChange(date ? date.format("YYYY-MM-DD") : "")}
-                                    />
-                                )}
-                            />
-                        </LocalizationProvider>
-                    </Box>
-
-                    {/* Heure du départ */}
-                    <Box mb={2}>
-                        <LocalizationProvider dateAdapter={AdapterDayjs}>
-                            <Controller
-                                name="heure"
-                                control={control}
-                                rules={{ required: "Heure requise" }}
-                                render={({ field }) => (
-                                    <TimePicker
-                                        label="Heure du départ"
-                                        onChange={(time: dayjs.Dayjs | null) => field.onChange(time ? time.format("HH:mm") : "")}
-                                    />
-                                )}
-                            />
-                        </LocalizationProvider>
-                    </Box>
-
-                    <Button type="submit" variant="contained" color="primary" fullWidth sx={{ mt: 2 }}>
-                        Réserver
-                    </Button>
-                </form>
-            </Paper>
-        </Container>
+                    <LoadScript
+                        googleMapsApiKey={apiKey}
+                        libraries={["places"]}
+                        onLoad={() => setScriptLoaded(true)}
+                        onError={() => setScriptError(true)}
+                    >
+                        {scriptLoaded ? (
+                            <Grid container spacing={3}>
+                                <Grid item xs={12} md={6}>{renderStepContent(activeStep)}</Grid>
+                                <Grid item xs={12} md={6}>
+                                    <Box sx={{ height: "400px", borderRadius: "12px", overflow: "hidden" }}>
+                                        <GoogleMap
+                                            mapContainerStyle={{ height: "100%", width: "100%" }}
+                                            center={selectedLocation}
+                                            zoom={selectedLocation.lat === 34 ? 6 : 12}
+                                        >
+                                            {selectedLocation.lat !== 34 && (
+                                                <Marker position={selectedLocation} />
+                                            )}
+                                        </GoogleMap>
+                                    </Box>
+                                </Grid>
+                            </Grid>
+                        ) : scriptError ? (
+                            <Box sx={{ textAlign: "center", p: 4 }}>
+                                <Typography color="error">Erreur de chargement de Google Maps</Typography>
+                            </Box>
+                        ) : (
+                            <Box sx={{ display: "flex", justifyContent: "center", p: 4 }}>
+                                <CircularProgress />
+                                <Typography sx={{ ml: 2 }}>Chargement en cours...</Typography>
+                            </Box>
+                        )}
+                    </LoadScript>
+                </Paper>
+            </Container>
+        </Box>
     );
 }
