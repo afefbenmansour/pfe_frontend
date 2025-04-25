@@ -108,38 +108,7 @@ export default function Consulte() {
     return (
         <ThemeProvider theme={theme}>
             <Box sx={{ flexGrow: 1, minHeight: '100vh', backgroundColor: theme.palette.background.default }}>
-                <AppBar position="static" elevation={1}>
-                    <Toolbar>
-                        <IconButton
-                            size="large"
-                            edge="start"
-                            color="inherit"
-                            aria-label="menu"
-                            sx={{ mr: 2 }}
-                            onClick={handleBack}
-                        >
-                            <ArrowBackIcon />
-                        </IconButton>
-                        <Typography variant="h6" sx={{ flexGrow: 1 }}>Louage</Typography>
-                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                            <Avatar sx={{ bgcolor: 'secondary.main', mr: 1 }}><PersonIcon /></Avatar>
-                            <Typography variant="subtitle1" sx={{ mr: 2 }}>Utilisateur</Typography>
-                            <IconButton onClick={handleMenu} color="inherit">
-                                <AccountCircleIcon fontSize="large" />
-                            </IconButton>
-                            <Menu
-                                anchorEl={anchorEl}
-                                open={Boolean(anchorEl)}
-                                onClose={handleClose}
-                                anchorOrigin={{ vertical: "top", horizontal: "right" }}
-                                transformOrigin={{ vertical: "top", horizontal: "right" }}
-                            >
-                                <MenuItem onClick={handleClose}>Profil</MenuItem>
-                                <MenuItem onClick={handleLogout}>Déconnexion</MenuItem>
-                            </Menu>
-                        </Box>
-                    </Toolbar>
-                </AppBar>
+
 
                 <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
                     {isLoading ? (

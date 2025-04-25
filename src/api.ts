@@ -1,11 +1,15 @@
-import {useQuery, useQueryClient} from "@tanstack/react-query";
+import {useQuery, useQueryClient, UseQueryOptions} from "@tanstack/react-query";
 import { useMutation } from '@tanstack/react-query';
 const API_USERS = "http://localhost:3000/users";
 const API_ADMINS = "http://localhost:3000/admins";
 const API_CLIENTS = "http://localhost:3000/clients";
 const API_DRIVERS = "http://localhost:3000/drivers";
 const API_VEHICLES = "http://localhost:3000/vehicles";
-const API_RESERVATION="http://localhost:3000/reservations"
+const API_RESERVATION="http://localhost:3000/reservations";
+const API_RESERVATION_RESTED="http://localhost:3000/reservations/restedPlaces";
+const API_RESERVE='http://localhost:3000/availability/reserve';
+const API_DRIVERS_RESERVATION="http://localhost:3000/availability/vehicleId/available-places";
+const API_ALL='http://localhost:3000/reservations/all';
 
 
 
@@ -206,6 +210,44 @@ export const getAvailableSeats = async (routeId: number): Promise<number> => {
         throw error;
     }
 };
+export const getPlacesAvailable = async (): Promise<any> => {
+    try {
+        const response = await fetch(`${API_RESERVATION}/restedPlaces`);
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP : ${response.status}`);
+        }
+
+        const data = await response.json();
+        return data;  // Retourne les données de réponse
+    } catch (error) {
+        console.error('Erreur lors de la récupération des places disponibles', error);
+        throw error;  // Relance l'erreur pour qu'elle puisse être gérée ailleurs
+    }
+};
+
+export const fetchPlacesAvailable = async () => {
+    try {
+        const response = await fetch(API_RESERVATION_RESTED, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status}`);
+        }
+
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error("Erreur lors de la récupération des places:", error);
+        throw error;
+    }
+};
+
 
 export const getRouteInfo = async (routeId: number) => {
     const response = await fetch(`/api/routes/${routeId}`); // Remplacez par l'URL correcte de votre API
@@ -215,9 +257,27 @@ export const getRouteInfo = async (routeId: number) => {
     return response.json(); // Renvoie les données de la route
 };
 
+
+// Fonction pour récupérer la disponibilité des places
+export const getAvailablePlaces = async () => {
+    try {
+        const response = await fetch('/reservation/restedPlaces');
+        if (!response.ok) {
+            throw new Error('Erreur lors de la récupération des places disponibles');
+        }
+        const data = await response.json();
+        return data;
+    } catch (error) {
+        console.error('Erreur de fetch:', error);
+        throw error;
+    }
+};
+
+
+
 export const updateSeats = async (vehicleId: number, newAvailableSeats: number): Promise<void> => {
     try {
-        const response = await fetch(`${API_VEHICLES}/${vehicleId}`, {
+        const response = await fetch(`http://localhost:3000/vehicles/${vehicleId}`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
@@ -233,6 +293,26 @@ export const updateSeats = async (vehicleId: number, newAvailableSeats: number):
         throw error;
     }
 };
+// export const updateSeats = async (vehicleId: number, newAvailableSeats: number): Promise<void> => {
+//     try {
+//         // const response = await fetch(`${API_VEHICLES}/${vehicleId}`, {
+//         const response = await fetch(`http://localhost:3000/drivers/${driverId}`, {
+//
+//             method: 'PATCH',
+//             headers: {
+//                 'Content-Type': 'application/json',
+//             },
+//             body: JSON.stringify({ availableSeats: newAvailableSeats }),
+//         });
+//
+//         if (!response.ok) {
+//             throw new Error('Failed to update seats');
+//         }
+//     } catch (error) {
+//         console.error('Error updating seats:', error);
+//         throw error;
+//     }
+// };
 
 export const notification = async (
     userId: number,
@@ -379,7 +459,7 @@ export interface ReservationDetails {
 }
 
 export async function fetchReservationDetails(reservationId: number): Promise<ReservationDetails> {
-    const response = await fetch(`/api/reservations/${reservationId}`);
+    const response = await fetch(`http://localhost:3000/reservations/${reservationId}`);
 
     if (!response.ok) {
         throw new Error('Failed to fetch reservation details');
@@ -457,30 +537,149 @@ export interface Route {
     departure: string;
     destination: string;
 }
-export type Reservation = {
+// export type Reservation = {
+//     id: number;
+//     date:Date;
+//     price: number;
+//     status: 'confirmed' | 'pending' | 'cancelled';
+//     destination: string;
+//     reserved_place: string;
+//     client:{
+//         id:number,
+//         name:string,
+//         phone:string,
+//     }
+//     driver:{
+//         id:number,
+//         name:string,
+//     }
+//     route: Route;
+//     vehicleId: number;
+// };
+
+
+
+
+
+export interface Reservation {
     id: number;
-    date:Date;
-    price: number;
     status: 'confirmed' | 'pending' | 'cancelled';
+    date: string;
+    price: number;
     destination: string;
-    reserved_place: string;
-    client:{
-        id:number,
-        name:string,
-        phone:string,
+    reserved_place: number;
+    client: {
+        id: number;
+        username: string;
+        phone?: string;
+    };
+    vehicle: {
+        id: number;
+        driver?: {
+            id: number;
+            name: string;
+        };
+    };
+
+}
+
+export const getAllReservations = async (): Promise<Reservation[]> => {
+    try {
+        const response = await fetch(API_ALL, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error(`Erreur HTTP: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        return data.map((reservation: any) => ({
+            id: reservation.id,
+            status: reservation.status,
+            date: reservation.date,
+            price: reservation.price,
+            destination: reservation.destination,
+            reserved_place: reservation.reserved_place,
+            client: {
+                id: reservation.client?.id || 0,
+                username: reservation.clientName || 'Inconnu',
+            },
+            vehicle: {
+                id: reservation.vehicle?.id || 0,
+                driver: reservation.vehicle?.driver
+                    ? { id: reservation.vehicle.driver.id, name: reservation.vehicle.driver.name }
+                    : undefined,
+            },
+            route: reservation.route
+                ? {
+                    id: reservation.route.id,
+                    departure: reservation.route.departure,
+                    destination: reservation.route.destination
+                }
+                : undefined,
+        }));
+    } catch (error) {
+        console.error('Erreur lors de la récupération des réservations:', error);
+        throw error;
     }
-    driver:{
-        id:number,
-        name:string,
-    }
-    route: Route;
-    vehicleId: number;
 };
+
+
+// export const useReservations = () => {
+//     return useQuery<Reservation[], Error>({
+//         queryKey: ['reservations'],
+//         queryFn: getAllReservations,
+//         staleTime: 5 * 60 * 1000,
+//         retry: (failureCount, error) => {
+//
+//             if (error.message.includes('401')) {
+//                 return true;
+//             }
+//             return failureCount < 3;
+//         },
+//
+//     });
+// };
+
+// Optionnel: Ajout des mutations pour modifier les réservations
+// export const useUpdateReservation = () => {
+//     return useMutation({
+//         mutationFn: async (updatedReservation: Partial<Reservation> & { id: number }) => {
+//             const response = await fetch(`${RESERVATIONS_ENDPOINT}/${updatedReservation.id}`, {
+//                 method: 'PATCH',
+//                 headers: {
+//                     'Content-Type': 'application/json',
+//                     'Authorization': `Bearer ${localStorage.getItem('token')}`
+//                 },
+//                 body: JSON.stringify(updatedReservation)
+//             });
+//             if (!response.ok) throw new Error('Échec de la mise à jour');
+//             return response.json();
+//         }
+//     });
+// };
+
 export const useReservations = () => {
     return useQuery({
         queryKey: ['reservations'],
         queryFn: async (): Promise<Reservation[]> => {
             const res = await fetch(API_RESERVATION);
+            if (!res.ok) throw new Error("Erreur lors du chargement des réservations");
+            return res.json();
+        }
+    });
+};
+
+export const useAllReservations = () => {
+    return useQuery({
+        queryKey: ['reservations'],
+        queryFn: async (): Promise<Reservation[]> => {
+            const res = await fetch(API_ALL);
             if (!res.ok) throw new Error("Erreur lors du chargement des réservations");
             return res.json();
         }
@@ -542,7 +741,7 @@ export const createReservation = async (data: {
         requestedPlaces: data.reserved_place,
     };
 
-    const response = await fetch('http://localhost:3000/availability/reserve', {
+    const response = await fetch(API_RESERVE, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -573,6 +772,7 @@ async function fetchData<T>(url: string): Promise<T> {
 //     return data.availablePlaces;
 // };
 export const fetchVehicleAvailability = async (vehicleId: number) => {
+    // const res = await fetch(`http://localhost:3000/availability/${vehicleId}/available-places`);
     const res = await fetch(`http://localhost:3000/availability/${vehicleId}/available-places`);
     if (!res.ok) {
         const message = await res.text();

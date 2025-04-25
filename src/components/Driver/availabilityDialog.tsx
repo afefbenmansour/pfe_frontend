@@ -129,9 +129,9 @@ const AvailabilityDialog: React.FC<AvailabilityDialogProps> = ({
                     <Typography variant="body1" gutterBottom>
                         Téléphone: {driver.phone}
                     </Typography>
-                    <Typography variant="body1" gutterBottom>
-                        Places disponibles: {isLoading ? "Chargement..." : `${availablePlaces}/${driver.vehicle.numbrPlaces}`}
-                    </Typography>
+                    {/*<Typography variant="body1" gutterBottom>*/}
+                    {/*    Places disponibles: {isLoading ? "Chargement..." : `${availablePlaces}/${driver.vehicle.numbrPlaces}`}*/}
+                    {/*</Typography>*/}
 
                     {error && (
                         <Typography color="error" gutterBottom>

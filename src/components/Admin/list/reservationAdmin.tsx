@@ -46,10 +46,10 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Reservation, useReservations, Route as RouteType } from "../../../api"; // Import Route type
+import {Reservation, Route as RouteType, useAllReservations} from "../../../api"; // Import Route type
 
 const ReservationsPage = () => {
-    const { data: reservations = [] } = useReservations();
+    const { data: reservations = [] } = useAllReservations();
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState<string>('all');
     const [openDialog, setOpenDialog] = useState(false);
@@ -62,28 +62,28 @@ const ReservationsPage = () => {
     const navigate = useNavigate();
 
     // Filtrer et trier les réservations
-    const filteredReservations = reservations
-        .filter(res => {
-            const clientName = res.client?.name?.toLowerCase() || '';
-            const driverName = res.driver?.name?.toLowerCase() || '';
-            const routeName = res.route?.name?.toLowerCase() || '';
+    // const filteredReservations = reservations
+    //     .filter(res => {
+    //         const clientName = res.client?.username?.toLowerCase() || '';
+    //         const driverName = res.?.name?.toLowerCase() || '';
+    //         const routeName = res.route?.name?.toLowerCase() || '';
+    //
+    //         const matchesSearch = searchTerm
+    //             ? clientName.includes(searchTerm.toLowerCase()) ||
+    //             driverName.includes(searchTerm.toLowerCase()) ||
+    //             routeName.includes(searchTerm.toLowerCase())
+    //             : true;
+    //
+    //         const matchesStatus = statusFilter !== 'all'
+    //             ? res.status === statusFilter
+    //             : true;
+    //
+    //         return matchesSearch && matchesStatus;
+    //     })
+    //     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-            const matchesSearch = searchTerm
-                ? clientName.includes(searchTerm.toLowerCase()) ||
-                driverName.includes(searchTerm.toLowerCase()) ||
-                routeName.includes(searchTerm.toLowerCase())
-                : true;
 
-            const matchesStatus = statusFilter !== 'all'
-                ? res.status === statusFilter
-                : true;
-
-            return matchesSearch && matchesStatus;
-        })
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-
-    const recentReservations = filteredReservations.slice(0, 3);
+    // const recentReservations = filteredReservations.slice(0, 3);
 
     const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setSearchTerm(e.target.value);
@@ -301,7 +301,6 @@ const ReservationsPage = () => {
                             <TableRow>
                                 <TableCell>ID</TableCell>
                                 <TableCell>Client</TableCell>
-                                <TableCell>Route</TableCell>
                                 <TableCell>Driver</TableCell>
                                 <TableCell>Date</TableCell>
                                 <TableCell>Destination</TableCell>
@@ -312,45 +311,32 @@ const ReservationsPage = () => {
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {recentReservations.length > 0 ? (
-                                recentReservations.map((reservation) => (
+                            {reservations.length > 0 ? (
+                                reservations.map((reservation) => (
                                     <TableRow key={reservation.id}>
                                         <TableCell>{reservation.id}</TableCell>
                                         <TableCell>
                                             <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                                <Avatar sx={{ bgcolor: 'primary.main', mr: 2, width: 32, height: 32 }}>
-                                                    {/*{reservation.client.name }*/}
-                                                    {reservation.client?.name}
-                                                </Avatar>
+
                                                 <Box>
                                                     <Typography>
-                                                        {/*{reservation.client.name}*/}
+                                                        {reservation.client?.id}
                                                     </Typography>
-                                                    <Typography variant="body2" color="text.secondary">
-                                                        <PhoneIcon fontSize="small" sx={{ verticalAlign: 'middle', mr: 0.5 }} />
-                                                        {/*{reservation.client.phone}*/}
-                                                    </Typography>
+
                                                 </Box>
                                             </Box>
                                         </TableCell>
-                                        <TableCell>
-                                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                                <RouteIcon color="primary" sx={{ mr: 1 }} />
-                                                {reservation.route && getRouteDisplay(reservation.route)}
-                                            </Box>
-                                        </TableCell>
+
                                         <TableCell>
                                             <Typography>
-                                                {/*{reservation.driver.name}*/}
-                                            </Typography>
-                                            <Typography variant="body2" color="text.secondary">
-                                                {reservation.vehicleId}
+                                                {reservation.vehicle?.driver && reservation.vehicle?.driver.id}
                                             </Typography>
                                         </TableCell>
                                         {/*<TableCell>{reservation.date && formatDate(reservation.date)}</TableCell>*/}
                                         <TableCell>
-                                            {/*{reservation.date && formatDate(reservation.date.toISOString())}*/}
+                                            {reservation.date && formatDate(reservation.date)}
                                         </TableCell>
+                                        <TableCell>{reservation.destination}</TableCell>
                                         <TableCell>
                                             <Chip
                                                 icon={<SeatIcon />}
@@ -414,16 +400,16 @@ const ReservationsPage = () => {
                                 <Grid item xs={12}>
                                     <Typography variant="subtitle2">Client</Typography>
                                     <Typography>
-                                        {currentReservation.client.name} ({currentReservation.client.phone})
+                                        {currentReservation.client.username} ({currentReservation.client.phone})
                                     </Typography>
                                 </Grid>
                                 <Grid item xs={12}>
                                     <Typography variant="subtitle2">Trajet</Typography>
-                                    <Typography>{currentReservation.route && getRouteDisplay(currentReservation.route)}</Typography>
+                                    {/*<Typography>{currentReservation.route && getRouteDisplay(currentReservation.route)}</Typography>*/}
                                 </Grid>
                                 <Grid item xs={6}>
                                     <Typography variant="subtitle2">Date</Typography>
-                                    <Typography>{currentReservation.date && formatDate(currentReservation.date.toISOString())}</Typography>
+                                    <Typography>{currentReservation.date && formatDate(currentReservation.date)}</Typography>
 
                                 </Grid>
                                 <Grid item xs={6}>

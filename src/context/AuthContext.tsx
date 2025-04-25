@@ -4,6 +4,10 @@ interface User {
     id: number;
     name: string;
     email: string;
+    vehicleNumber: number;
+    phone:string;
+    availableSeats:number;
+    profilePhoto:string;
     role: "driver" | "passenger";
 }
 
@@ -13,6 +17,7 @@ interface AuthContextType {
     login: (token: string, userData: User) => void;
     logout: () => void;
     isAuthenticated: boolean;
+    loading: boolean,
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -20,10 +25,13 @@ export const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [authToken, setAuthToken] = useState<string | null>(null);
     const [currentUser, setCurrentUser] = useState<User | null>(null);
+    const [loading, setLoading] = useState(true);
 
     const login = (token: string, userData: User) => {
         setAuthToken(token);
         setCurrentUser(userData);
+        setLoading(true);
+
     };
 
     const logout = () => {
@@ -32,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ authToken, currentUser, login, logout, isAuthenticated: !!authToken }}>
+        <AuthContext.Provider value={{ authToken, currentUser, login, logout, isAuthenticated: !!authToken,loading }}>
             {children}
         </AuthContext.Provider>
     );
