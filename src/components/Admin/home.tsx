@@ -50,6 +50,7 @@ import ReservationsPage from "./list/reservationAdmin";
 import SettingsAdmin from "./list/settingsAdmin";
 import {useDrivers, useReservations, useVehicles} from "../../api";
 import EventIcon from "@mui/icons-material/Event";
+import TrajetsAdmin from "./list/TrajetsAdmin";
 
 // Styles personnalisés
 const drawerWidth = 280;
@@ -260,6 +261,8 @@ export default function TransportApp() {
         { text: 'Réservations', icon: <BookingIcon />, view: 'bookings' },
         { text: 'Drivers', icon: <PeopleIcon />, view: 'drivers' },
         { text: 'Clients', icon: <AccountIcon />, view: 'clients' },
+        { text: 'Route', icon: <FleetIcon />, view: 'route' },
+
         { text: 'Paramètres', icon: <SettingsIcon />, view: 'settings' }
     ];
 
@@ -274,6 +277,8 @@ export default function TransportApp() {
                 return <DriversList />;
             case 'bookings' :
                 return <ReservationsPage />
+            case 'route':
+                return <TrajetsAdmin />
             case 'settings':
                 return <SettingsAdmin />;
             default:

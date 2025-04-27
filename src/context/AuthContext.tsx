@@ -1,4 +1,4 @@
-import { createContext, useContext, ReactNode, useState } from "react";
+import {createContext, useContext, ReactNode, useState, useEffect} from "react";
 
 interface User {
     id: number;
@@ -7,6 +7,7 @@ interface User {
     vehicleNumber: number;
     phone:string;
     availableSeats:number;
+    routeId: number;
     profilePhoto:string;
     role: "driver" | "passenger";
 }
@@ -27,18 +28,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 
+    // const login = (token: string, userData: User) => {
+    //     setAuthToken(token);
+    //     setCurrentUser(userData);
+    //     setLoading(false);
+    // };
     const login = (token: string, userData: User) => {
+        localStorage.setItem('authToken', token);
+        localStorage.setItem('userData', JSON.stringify(userData));
         setAuthToken(token);
         setCurrentUser(userData);
-        setLoading(true);
-
+        setLoading(false);
     };
 
+    // const logout = () => {
+    //     setAuthToken(null);
+    //     setCurrentUser(null);
+    //     setLoading(true);
+    // };
     const logout = () => {
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('userData');
         setAuthToken(null);
         setCurrentUser(null);
+        setLoading(false);
     };
+    useEffect(() => {
+        const token = localStorage.getItem('authToken');
+        const userData = localStorage.getItem('userData');
 
+        if (token && userData) {
+            setAuthToken(token);
+            setCurrentUser(JSON.parse(userData));
+        }
+        setLoading(false);
+    }, []);
     return (
         <AuthContext.Provider value={{ authToken, currentUser, login, logout, isAuthenticated: !!authToken,loading }}>
             {children}
@@ -51,5 +75,6 @@ export function useAuth() {
     if (!context) {
         throw new Error("useAuth must be used within an AuthProvider");
     }
+
     return context;
 }

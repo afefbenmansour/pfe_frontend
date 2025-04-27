@@ -6,14 +6,39 @@ import React, { useState } from "react";
 import LockIcon from '@mui/icons-material/Lock';
 import EmailIcon from "@mui/icons-material/Email";
 import AddIcCallIcon from "@mui/icons-material/AddIcCall";
+import {useAuth} from "../../../context/AuthContext";
 
 const API_DRIVER_SIGNIN = "http://localhost:3000/drivers/signIn";
 
+// export default function SignInDriver() {
+//     const { register, handleSubmit, formState: { errors } } = useForm();
+//     const navigate = useNavigate();
+//     const [isLoading, setIsLoading] = useState(false);
+//
+//     const { mutate, isError, error } = useMutation({
+//         mutationFn: async (formData: { contact: string; password: string }) => {
+//             const response = await fetch(API_DRIVER_SIGNIN, {
+//                 method: "POST",
+//                 headers: { "Content-Type": "application/json" },
+//                 body: JSON.stringify(formData),
+//             });
+//
+//             if (!response.ok) throw new Error("Email/téléphone ou mot de passe incorrect");
+//             return response.json();
+//         },
+//         onSuccess: (data) => {
+//             localStorage.setItem("driver", JSON.stringify(data));
+//             navigate("/driver/auth/home");
+//         },
+//         onError: () => {
+//             setIsLoading(false);
+//         },
+//     });
 export default function SignInDriver() {
     const { register, handleSubmit, formState: { errors } } = useForm();
     const navigate = useNavigate();
+    const { login } = useAuth(); // Utilisez le hook useAuth
     const [isLoading, setIsLoading] = useState(false);
-
     const { mutate, isError, error } = useMutation({
         mutationFn: async (formData: { contact: string; password: string }) => {
             const response = await fetch(API_DRIVER_SIGNIN, {
@@ -26,13 +51,69 @@ export default function SignInDriver() {
             return response.json();
         },
         onSuccess: (data) => {
-            localStorage.setItem("driver", JSON.stringify(data));
+
+            const token = data.token || data.accessToken || data.jwt;
+            const driverInfo = data.driver || data.user || data;
+
+            if (!token) {
+                console.error("Token manquant dans la réponse:", data);
+                throw new Error("Erreur d'authentification: token manquant");
+            }
+
+            if (!driverInfo?.id) {
+                console.error("Données utilisateur manquantes:", data);
+                throw new Error("Erreur d'authentification: données utilisateur incomplètes");
+            }
+
+            login(token, {
+                id: driverInfo.id,
+                name: driverInfo.name || driverInfo.username || 'Conducteur',
+                email: driverInfo.email || '',
+                vehicleNumber: driverInfo.vehicleNumber || driverInfo.vehicle?.plate || '',
+                phone: driverInfo.phone || '',
+                availableSeats: driverInfo.availableSeats || driverInfo.seats || 0,
+                routeId: driverInfo.routeId || null,
+                profilePhoto: driverInfo.profilePhoto || driverInfo.avatar || '',
+                role: "driver"
+            });
+
             navigate("/driver/auth/home");
         },
-        onError: () => {
+        onError: (error) => {
             setIsLoading(false);
+            console.error("Erreur de connexion:", error);
         },
     });
+    // const { mutate, isError, error } = useMutation({
+    //     mutationFn: async (formData: { contact: string; password: string }) => {
+    //         const response = await fetch(API_DRIVER_SIGNIN, {
+    //             method: "POST",
+    //             headers: { "Content-Type": "application/json" },
+    //             body: JSON.stringify(formData),
+    //         });
+    //
+    //         if (!response.ok) throw new Error("Email/téléphone ou mot de passe incorrect");
+    //         return response.json();
+    //     },
+    //     onSuccess: (data) => {
+    //         // Utilisez la méthode login du contexte d'authentification
+    //         login(data.token, {
+    //             id: data.driver.id,
+    //             name: data.driver.name,
+    //             email: data.driver.email,
+    //             vehicleNumber: data.driver.vehicleNumber,
+    //             phone: data.driver.phone,
+    //             availableSeats: data.driver.availableSeats,
+    //             routeId: data.driver.routeId,
+    //             profilePhoto: data.driver.profilePhoto,
+    //             role: "driver"
+    //         });
+    //         navigate("/driver/auth/home");
+    //     },
+    //     onError: () => {
+    //         setIsLoading(false);
+    //     },
+    // });
 
     const onSubmit = (formData: any) => {
         setIsLoading(true);
