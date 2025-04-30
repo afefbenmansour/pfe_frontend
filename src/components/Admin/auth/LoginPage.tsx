@@ -189,7 +189,7 @@ const LoginPage = () => {
                     <Box sx={{ mt: 3, textAlign: 'center' }}>
                         <Typography variant="body2" color="text.secondary">
                             Nouveau sur la plateforme?{' '}
-                            <Link href="#" variant="body2">
+                            <Link href="" variant="body2">
                                 Créer un compte
                             </Link>
                         </Typography>

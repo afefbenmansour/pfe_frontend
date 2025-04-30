@@ -20,7 +20,7 @@ import {
     Stepper,
     Step,
     StepLabel,
-    CircularProgress
+    CircularProgress, Stack, Chip, Badge, Avatar
 } from "@mui/material";
 import {
     GoogleMap,
@@ -35,9 +35,10 @@ import {
     Route,
     DirectionsBus,
     CheckCircle,
-    ConfirmationNumber
+    ConfirmationNumber, DirectionsCar, Notifications
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
+import {useAuth} from "../../context/AuthContext";
 
 const apiKey = "AIzaSyDnB5FuiHs6YAlsDx_o0drlGXLjfTmCThY";
 
@@ -62,6 +63,10 @@ export default function Reservation() {
     const [isLoading, setIsLoading] = useState(false);
     const [activeStep, setActiveStep] = useState(0);
     const steps = ['Choisir destination', 'Sélectionner trajet', 'Confirmer réservation'];
+    const [notifications, setNotifications] = React.useState([
+        "Client 1 reserved a spot for Morning Ride",
+        "Client 2 reserved a spot for Lunch Ride",
+    ]);
     const [selectedLocation, setSelectedLocation] = useState({
         lat: 34,
         lng: 9,
@@ -164,7 +169,15 @@ export default function Reservation() {
             }, 1500);
         }
     };
-
+    const { currentUser: client, loading,isAuthenticated } = useAuth();
+    const {
+        username = client?.username || "username non défini",
+        name=client?.name || "Nom non défini",
+        vehicleNumber = client?.vehicleNumber || 1234,
+        phone = client?.phone || "Non renseigné",
+        availableSeats = client?.availableSeats || 0,
+        profilePhoto = client?.profilePhoto || ""
+    } = client || {};
     const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
         setAnchorEl(event.currentTarget);
     };
@@ -315,23 +328,54 @@ export default function Reservation() {
 
     return (
         <Box sx={{ backgroundColor: "#f5f9ff", minHeight: "100vh" }}>
-            <AppBar position="static" sx={{ backgroundColor: "#1976d2", mb: 4 }}>
+            <AppBar position="sticky" sx={{
+                background: 'linear-gradient(135deg, #1976d2 0%, #0d47a1 100%)',
+                boxShadow: '0 4px 12px 0 rgba(0,0,0,0.1)'
+            }}>
                 <Toolbar>
-                    <IconButton size="large" edge="start" color="inherit" sx={{ mr: 2 }} onClick={() => navigate('/')}>
-                        <MenuIcon />
-                    </IconButton>
-                    <Typography variant="h6" sx={{ flexGrow: 1 }}>Transport Louage</Typography>
-                    <div>
-                        <IconButton size="large" onClick={handleMenu} color="inherit">
-                            <AccountCircle />
+                    <Typography variant="h6" sx={{
+                        flexGrow: 1,
+                        fontWeight: 'bold',
+                        letterSpacing: '1px',
+                        display: 'flex',
+                        alignItems: 'center'
+                    }}>
+                        <DirectionsCar sx={{ mr: 1 }} />
+                        <Box component="span" sx={{ display: { xs: 'none', sm: 'block' } }}>
+                            Reservations
+                        </Box>
+                    </Typography>
+
+                    <Stack direction="row" spacing={2} alignItems="center">
+                        <Chip
+                            icon={<DirectionsCar />}
+                            color="default"
+                            size="small"
+                            sx={{
+                                color: 'white',
+                                backgroundColor: 'rgba(255,255,255,0.2)',
+                                display: { xs: 'none', md: 'flex' }
+                            }}
+                        />
+                        <IconButton color="inherit">
+                            <Badge badgeContent={notifications.length} color="error">
+                                <Notifications />
+                            </Badge>
                         </IconButton>
-                        <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleClose}>
-                            <MenuItem onClick={() => navigate("/profile")}>Mon profil</MenuItem>
-                            {/*<MenuItem onClick={() => navigate("/reservations")}>Mes réservations</MenuItem>*/}
-                            <Divider />
-                            <MenuItem onClick={() => navigate("/")}>Déconnexion</MenuItem>
-                        </Menu>
-                    </div>
+
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Typography variant="body1" color="inherit" sx={{
+                                fontWeight: 'medium',
+                                display: { xs: 'none', sm: 'block' },
+                                textTransform: 'capitalize'
+                            }}>
+                                {username} {name}
+                            </Typography>
+                            <IconButton edge="end" color="inherit" onClick={handleMenu}>
+                                <Avatar src={profilePhoto || ''} sx={{ width: 32, height: 32 }} />
+                            </IconButton>
+                        </Box>
+                    </Stack>
                 </Toolbar>
             </AppBar>
 

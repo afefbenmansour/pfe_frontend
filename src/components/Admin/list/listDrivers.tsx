@@ -147,6 +147,10 @@ export default function DriversList() {
             }
         });
     };
+    const handleAddDriver = () => {
+        setNewDriver({ username: '', email: '', phone: '', password: '', confirmPassword: '' });
+        setAddDialogOpen(true);
+    };
 
     if (isLoading) return <CircularProgress />;
     if (error) return <Typography color="error">Erreur lors du chargement des chauffeurs</Typography>;
@@ -156,9 +160,9 @@ export default function DriversList() {
         <Paper sx={{ p: 3, mt: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                 <Typography variant="h5">Liste des Chauffeurs</Typography>
-                {/*<Button variant="contained" color="primary" onClick={() => setAddDialogOpen(true)}>*/}
-                {/*    Ajout Driver*/}
-                {/*</Button>*/}
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+                    <Button variant="contained" color="primary" onClick={handleAddDriver}>Ajout Driver</Button>
+                </Box>
             </Box>
 
             <TextField

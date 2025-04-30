@@ -2,14 +2,15 @@ import {createContext, useContext, ReactNode, useState, useEffect} from "react";
 
 interface User {
     id: number;
-    name: string;
+    username: string;
+    name:string;
     email: string;
     vehicleNumber: number;
     phone:string;
     availableSeats:number;
     routeId: number;
     profilePhoto:string;
-    role: "driver" | "passenger";
+    role: "driver" | "client";
 }
 
 interface AuthContextType {

@@ -46,10 +46,10 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import {Reservation, Route as RouteType, useAllReservations} from "../../../api"; // Import Route type
+import {Reservation, Route as RouteType, useAllReservations, useReservations} from "../../../api"; // Import Route type
 
 const ReservationsPage = () => {
-    const { data: reservations = [] } = useAllReservations();
+    const { data: reservations = [] } = useReservations();
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState<string>('all');
     const [openDialog, setOpenDialog] = useState(false);
@@ -312,7 +312,8 @@ const ReservationsPage = () => {
                         </TableHead>
                         <TableBody>
                             {reservations.length > 0 ? (
-                                reservations.map((reservation) => (
+                                reservations.map((reservation) => {
+                                    return(
                                     <TableRow key={reservation.id}>
                                         <TableCell>{reservation.id}</TableCell>
                                         <TableCell>
@@ -320,8 +321,11 @@ const ReservationsPage = () => {
 
                                                 <Box>
                                                     <Typography>
-                                                        {reservation.client?.id}
+                                                        {reservation.client?.username}
                                                     </Typography>
+
+
+
 
                                                 </Box>
                                             </Box>
@@ -329,7 +333,7 @@ const ReservationsPage = () => {
 
                                         <TableCell>
                                             <Typography>
-                                                {reservation.vehicle?.driver && reservation.vehicle?.driver.id}
+                                                {/*{reservation.vehicle?.driver && reservation.vehicle?.driver.id}*/}
                                             </Typography>
                                         </TableCell>
                                         {/*<TableCell>{reservation.date && formatDate(reservation.date)}</TableCell>*/}
@@ -373,7 +377,7 @@ const ReservationsPage = () => {
                                             </Box>
                                         </TableCell>
                                     </TableRow>
-                                ))
+                                )})
                             ) : (
                                 <TableRow>
                                     <TableCell colSpan={9} align="center">

@@ -93,6 +93,30 @@ export function useCreateAdmin() {
     });
 }
 
+export function useChangeAdminPassword() {
+    return useMutation({
+        mutationFn: async ({ id, currentPassword, newPassword }: {
+            id: string;
+            currentPassword: string;
+            newPassword: string;
+        }) => {
+            const response = await fetch(`${API_ADMINS}/${id}/change-password`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ currentPassword, newPassword }),
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(errorText || "Erreur lors du changement de mot de passe");
+            }
+
+            return response.json();
+        }
+    });
+}
+
+
 // =========================== CLIENTS =========================== //
 
 export function useClients() {
@@ -149,7 +173,7 @@ export function useUpdateClient() {
     return useMutation({
         mutationFn: async ({ id, updatedData }: { id: number; updatedData: Partial<Client> }) => {
             const response = await fetch(`${API_CLIENTS}/${id}`, {
-                method: "PATCH", // Ou "PUT" selon votre API
+                method: "PUT", // Ou "PUT" selon votre API
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(updatedData),
             });
@@ -245,7 +269,7 @@ export function useUpdateDriver() {
     return useMutation({
         mutationFn: async ({ id, updatedData }: { id: number; updatedData: Partial<Driver> }) => {
             const response = await fetch(`${API_DRIVERS}/${id}`, {
-                method: "PATCH", // Ou "PUT" selon votre API
+                method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(updatedData),
             });
@@ -269,15 +293,14 @@ export function useDeleteDriver() {
             });
 
             if (!response.ok) {
-                const errorText = await response.text();
-                throw new Error(`Erreur lors de la suppression du driver: ${errorText}`);
+                throw new Error("Erreur lors de la suppression du driver");
             }
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["drivers"] });
         },
         onError: (error) => {
-            console.error("Erreur lors de la suppression du driver :", error);
+            console.error("Erreur lors de la suppression :", error);
         },
     });
 }
@@ -498,13 +521,13 @@ export async function fetchRoutes() {
     return await response.json();
 }
 
-export async function updateRoute(id: number, departure: string, destination: string) {
-    const response = await fetch(`http://localhost:3000/admin/update/${id}`, {
+export async function updateRoute(id: number, departure: string, destination: string, price:string) {
+    const response = await fetch(`http://localhost:3000/routes${id}`, {
         method: 'PUT',
         headers: {
             'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ departure, destination }),
+        body: JSON.stringify({ departure, destination,price }),
     });
 
     if (!response.ok) {
@@ -515,7 +538,7 @@ export async function updateRoute(id: number, departure: string, destination: st
 }
 
 export async function deleteRoute(id: number) {
-    const response = await fetch(`http://localhost:3000/admin/${id}`, {
+    const response = await fetch(`http://localhost:3000/routes/${id}`, {
         method: 'DELETE',
     });
 
@@ -617,6 +640,7 @@ export interface Route {
     id: number;
     departure: string;
     destination: string;
+    price:string;
 }
 // export type Reservation = {
 //     id: number;

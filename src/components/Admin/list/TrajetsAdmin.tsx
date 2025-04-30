@@ -22,17 +22,20 @@ interface Route {
     id: number;
     departure: string;
     destination: string;
+    price:string;
 }
 
 interface RouteForm {
     id?: number;
     departure: string;
     destination: string;
+    price:string;
 }
 
 type FormData = {
     departure: string;
     destination: string;
+    price:string;
 };
 
 export default function RoutesAdmin() {
@@ -40,7 +43,7 @@ export default function RoutesAdmin() {
     const { data: routes = [] } = useRoutes();
     const [search, setSearch] = useState('');
     const [openDialog, setOpenDialog] = useState(false);
-    const [currentRoute, setCurrentRoute] = useState<RouteForm>({ departure: '', destination: '' });
+    const [currentRoute, setCurrentRoute] = useState<RouteForm>({ departure: '', destination: '' , price:''});
     const [isEditing, setIsEditing] = useState(false);
 
     const { register, handleSubmit, reset, setValue } = useForm<FormData>();
@@ -48,7 +51,7 @@ export default function RoutesAdmin() {
     const createMutation = useCreateRoute();
     const updateMutation = useMutation({
         mutationFn: (updatedRoute: RouteForm) =>
-            updateRoute(updatedRoute.id!, updatedRoute.departure, updatedRoute.destination),
+            updateRoute(updatedRoute.id!, updatedRoute.departure, updatedRoute.destination, updatedRoute.price),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['routes'] });
         },
@@ -63,11 +66,12 @@ export default function RoutesAdmin() {
 
     const filteredRoutes = routes.filter(route =>
         route.departure.toLowerCase().includes(search.toLowerCase()) ||
-        route.destination.toLowerCase().includes(search.toLowerCase())
+        route.destination.toLowerCase().includes(search.toLowerCase()||
+        route.price)
     );
 
     const handleAddClick = () => {
-        setCurrentRoute({ departure: '', destination: '' });
+        setCurrentRoute({ departure: '', destination: '', price:'' });
         setIsEditing(false);
         setOpenDialog(true);
         reset();
@@ -136,6 +140,7 @@ export default function RoutesAdmin() {
                                             {route.departure} → {route.destination}
                                         </Typography>
                                     </Stack>
+                                    <Stack>price: {route.price}DT</Stack>
                                     <Stack direction="row" spacing={1}>
                                         <IconButton
                                             color="primary"
@@ -175,6 +180,12 @@ export default function RoutesAdmin() {
                                 {...register("destination", { required: true })}
                                 label="Destination"
                                 defaultValue={currentRoute.destination}
+                                fullWidth
+                            />
+                            <TextField
+                                {...register("price", { required: true })}
+                                label="Price"
+                                defaultValue={currentRoute.price}
                                 fullWidth
                             />
                         </Stack>

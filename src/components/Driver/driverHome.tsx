@@ -59,7 +59,9 @@ const DriverHome = () => {
     }
 
     const {
+        username = driver?.username || "Nom non défini",
         name = driver?.name || "Nom non défini",
+        email= driver?.email || "email invalide",
         vehicleNumber = driver?.vehicleNumber || 1234,
         phone = driver?.phone || "Non renseigné",
         availableSeats = driver?.availableSeats || 0,
@@ -128,7 +130,7 @@ const DriverHome = () => {
                                     display: { xs: 'none', sm: 'block' },
                                     textTransform: 'capitalize'
                                 }}>
-                                    {name}
+                                    {username} {name}
                                 </Typography>
                                 <IconButton edge="end" color="inherit" onClick={handleMenu}>
                                     <Avatar src={profilePhoto || ''} sx={{ width: 32, height: 32 }} />
@@ -160,7 +162,7 @@ const DriverHome = () => {
                             margin: '0 auto 10px'
                         }} />
                         <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                            {name}
+                            {username}
                         </Typography>
                         <Typography variant="body2" color="text.secondary">
                             Conducteur Professionnel
@@ -214,7 +216,7 @@ const DriverHome = () => {
                         }}>
                             <Box sx={{ p: 2, backgroundColor: '#f5f7fa', borderRadius: 2 }}>
                                 <Typography variant="subtitle2" color="text.secondary">Nom complet</Typography>
-                                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>{name}</Typography>
+                                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>{username}</Typography>
                             </Box>
                             <Box sx={{ p: 2, backgroundColor: '#f5f7fa', borderRadius: 2 }}>
                                 <Typography variant="subtitle2" color="text.secondary">Numéro de véhicule</Typography>
@@ -267,7 +269,7 @@ const DriverHome = () => {
                         overflow: 'hidden'
                     }}>
                         <PlacesManagementTable
-                            driverName={name}
+                            driverName={username}
                             vehicleId={vehicleNumber}
                             newAvailablePlace={availableSeats}
                         />
