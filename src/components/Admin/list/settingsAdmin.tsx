@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Box,
     Container,
@@ -28,7 +28,7 @@ import {
 } from '@mui/icons-material';
 import CloseIcon from '@mui/icons-material/Close';
 import { useNavigate } from 'react-router-dom';
-import { useChangeAdminPassword } from "../../../api";
+import { useAdmins, useChangeAdminPassword } from "../../../api";
 
 const SettingsPage = () => {
     const [activeTab, setActiveTab] = useState(0);
@@ -46,16 +46,24 @@ const SettingsPage = () => {
     });
 
     const [formData, setFormData] = useState({
-        name: 'Admin User',
-        email: 'admin@transport.com',
-        phone: '+212 6 12 34 56 78',
-        language: 'fr',
-        theme: 'light',
-        notifications: true,
-        twoFactorAuth: false
+        name: '',
+        email: '',
+        phone: ''
     });
 
+    const { data: admins = [] } = useAdmins();
     const { mutate: changePassword } = useChangeAdminPassword();
+
+    useEffect(() => {
+        if (admins.length > 0) {
+            const admin = admins[0];
+            setFormData({
+                name: admin.username || '',
+                email: admin.email || '',
+                phone: admin.phone || ''
+            });
+        }
+    }, [admins]);
 
     const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
         setActiveTab(newValue);
@@ -76,6 +84,7 @@ const SettingsPage = () => {
         setTimeout(() => {
             setIsLoading(false);
             showSnackbar('Paramètres sauvegardés avec succès', 'success');
+
         }, 1500);
     };
 
@@ -122,7 +131,7 @@ const SettingsPage = () => {
 
         changePassword(
             {
-                id: "admin-id",
+                adminId: "admin-id",
                 currentPassword: passwords.current,
                 newPassword: passwords.new
             },
@@ -130,12 +139,15 @@ const SettingsPage = () => {
                 onSuccess: () => {
                     showSnackbar("Mot de passe changé avec succès", "success");
                     closePasswordDialog();
+                    navigate('/loginPage');
                 },
                 onError: (error: any) => {
                     showSnackbar(error.message || "Erreur lors du changement de mot de passe", "error");
                 }
-            }
+            },
+
         );
+        navigate('/loginPage');
     };
 
     return (
@@ -147,7 +159,7 @@ const SettingsPage = () => {
             <Paper sx={{ p: 2, mb: 3 }}>
                 <Tabs value={activeTab} onChange={handleTabChange} variant="scrollable">
                     <Tab label="Profil" icon={<PersonIcon />} iconPosition="start" />
-                    <Tab label="Sécurité" icon={<LockIcon />} iconPosition="start" />
+                    {/*<Tab label="Sécurité" icon={<LockIcon />} iconPosition="start" />*/}
                 </Tabs>
             </Paper>
 
@@ -155,12 +167,21 @@ const SettingsPage = () => {
                 {activeTab === 0 && (
                     <Box>
                         <Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>
-                            <Avatar sx={{ width: 80, height: 80, mr: 3 }}>A</Avatar>
+                            <Avatar sx={{ width: 80, height: 80, mr: 3 }}>
+                                {admins[0]?.username?.charAt(0).toUpperCase() || 'A'}
+                            </Avatar>
                             <Box>
-                                <Button variant="contained" sx={{ mr: 2 }}>Changer la photo</Button>
-                                <Button variant="outlined">Supprimer</Button>
+                                <Typography variant="h6">{admins[0]?.username || 'Administrateur'}</Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                    {admins[0]?.email || ''}
+                                </Typography>
                             </Box>
                         </Box>
+
+                        {/*<Box sx={{ display: 'flex', alignItems: 'center', mb: 4 }}>*/}
+                        {/*    <Avatar sx={{ width: 80, height: 80, mr: 3 }}>A</Avatar>*/}
+                        {/*    <Typography variant="h4" gutterBottom>{admins[0]?.username}</Typography>*/}
+                        {/*</Box>*/}
 
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
                             <Box sx={{ flex: 1, minWidth: 300 }}>
@@ -246,18 +267,18 @@ const SettingsPage = () => {
                             Déconnexion
                         </Button>
                     </Box>
-                    <Box sx={{ flex: 1, minWidth: 200 }}>
-                        <Button
-                            variant="outlined"
-                            color="error"
-                            startIcon={<DeleteIcon />}
-                            fullWidth
-                            onClick={handleDeleteAccount}
-                            sx={{ py: 2 }}
-                        >
-                            Supprimer le compte
-                        </Button>
-                    </Box>
+                    {/*<Box sx={{ flex: 1, minWidth: 200 }}>*/}
+                    {/*    <Button*/}
+                    {/*        variant="outlined"*/}
+                    {/*        color="error"*/}
+                    {/*        startIcon={<DeleteIcon />}*/}
+                    {/*        fullWidth*/}
+                    {/*        onClick={handleDeleteAccount}*/}
+                    {/*        sx={{ py: 2 }}*/}
+                    {/*    >*/}
+                    {/*        Supprimer le compte*/}
+                    {/*    </Button>*/}
+                    {/*</Box>*/}
                 </Box>
             </Paper>
 

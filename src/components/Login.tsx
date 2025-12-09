@@ -37,11 +37,12 @@ const Login: React.FC = () => {
                 {/*<AirportShuttleIcon sx={{ md: 'flex', mr: 5 }} />*/}
 
                 <Typography variant="h4" gutterBottom>
-                    Welcome to the Louage Service
+
+                    Bienvenue au service Louage
                 </Typography>
 
                 <Typography variant="h6" mb={3}>
-                    Choose your role to get started:
+                    Choisissez votre rôle pour commencer :
                 </Typography>
 
                 <Box display="flex" justifyContent="space-around" alignItems="center" sx={{ mt: 4 }}>
@@ -88,7 +89,7 @@ const Login: React.FC = () => {
                         startIcon={<DirectionsCarIcon />}
                         onClick={handleDriverClick}
                     >
-                        Driver
+                        Chauffeur
                     </Button>
                 </Box>
             </Paper>

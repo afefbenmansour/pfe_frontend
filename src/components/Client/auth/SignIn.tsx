@@ -19,7 +19,7 @@ interface SignInResponse {
         email: string;
         phone: string;
         vehicleNumber: number;
-        availableSeats: number;
+        availablePlaces: number;
         routeId: number;
         profilePhoto: string;
         role: "client";
@@ -59,14 +59,17 @@ export default function SignIn() {
                 name: client.name,
                 email: client.email,
                 phone: client.phone || '',
-                vehicleNumber: client.vehicleNumber || 1234,
-                availableSeats: client.availableSeats || 0,
+                vehicleId : 0,
+                // vehicle : {id:0},
+                availablePlaces: client.availablePlaces || 0,
                 routeId: client.routeId || 0,
                 profilePhoto: client.profilePhoto || '',
                 role: "client"
             });
 
-            navigate("/reservation");
+            setTimeout(() => {
+                navigate("/reservation");
+            }, 300);
         },
         onError: (error) => {
             setIsLoading(false);

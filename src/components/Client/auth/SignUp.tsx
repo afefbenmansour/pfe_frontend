@@ -15,7 +15,7 @@ type FormData = {
     password: string;
     phone: string;
     name: string;
-    availableSeats:number;
+    availablePlaces:number;
     vehicleId:number;
     routeId:number;
 
@@ -35,7 +35,7 @@ export default function SignUp() {
                 phone: data.phone,
                 password: data.password,
                 role: "client",
-                availableSeats:data.availableSeats,
+                availablePlaces:data.availablePlaces,
                 vehicleId:data.vehicleId,
                 routeId:data.routeId,
             });
@@ -50,13 +50,13 @@ export default function SignUp() {
     return (
         <Container maxWidth="sm" sx={{ mt: 4 }}>
             <Paper elevation={3} sx={{ padding: 1, mt: 1, textAlign: "center" }}>
-                <Typography variant="h4" sx={{ mt: 3 }}>Create Client</Typography>
+                <Typography variant="h4" sx={{ mt: 3 }}>Inscription Client</Typography>
                 <Box mb={2}>
                     <form onSubmit={handleSubmit(onSubmit)}>
                         <Box mb={2}>
                             <TextField
                                 fullWidth
-                                label="Name"
+                                label="Nom"
                                 variant="outlined"
                                 margin="normal"
                                 {...register('name', { required: "Name is required" })}
@@ -92,7 +92,7 @@ export default function SignUp() {
                         <Box mb={2}>
                             <TextField
                                 fullWidth
-                                label="Phone"
+                                label="Téléphone"
                                 variant="outlined"
                                 margin="normal"
                                 {...register('phone', { required: "Phone is required" })}
@@ -134,7 +134,7 @@ export default function SignUp() {
                         <Box mb={2}>
                             <TextField
                                 fullWidth
-                                label="Password"
+                                label="Mot de passe"
                                 type="password"
                                 variant="outlined"
                                 margin="normal"
@@ -159,7 +159,7 @@ export default function SignUp() {
                             fullWidth
                             sx={{ mt: 2 }}
                         >
-                            {isValid ? 'Creating...' : 'Sign Up'}
+                            {isValid ? 'Creating...' : 'Créer'}
                         </Button>
                     </form>
                     {isError && (
@@ -169,7 +169,7 @@ export default function SignUp() {
                     )}
                     <Typography variant="body2" sx={{ mt: 2 }}>
                         <a href="/client/auth/SignIn" style={{ color: "#1976d2", textDecoration: "none" }}>
-                            Sign In
+                            Connecter
                         </a>
                     </Typography>
                 </Box>

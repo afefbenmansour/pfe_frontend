@@ -247,18 +247,19 @@ import EmailIcon from "@mui/icons-material/Email";
 import AddIcCallIcon from "@mui/icons-material/AddIcCall";
 import { useAuth } from "../../../context/AuthContext";
 
-const API_DRIVER_SIGNIN = "http://localhost:3000/drivers/signIn";
+const API_DRIVER_SIGNIN = "http://localhost:3000/drivers/signin";
 
 interface SignInResponse {
     token: string;
     driver: {
         id: number;
         username: string;
+
         name: string;
         email: string;
         phone:string;
         vehicleNumber: number;
-        availableSeats:number;
+        availablePlaces:number;
         routeId: number;
         profilePhoto:string;
         role: "driver" ;
@@ -300,14 +301,17 @@ export default function SignInDriver() {
                 name: driver.name,
                 email: driver.email,
                 phone: driver.phone || '',
-                vehicleNumber: driver.vehicleNumber || 1234,
-                availableSeats: driver.availableSeats || 0,
+                // vehicle:{id:0},
+                vehicleId:0,
+                availablePlaces: driver.availablePlaces || 0,
                 routeId: driver.routeId || 0,
                 profilePhoto: driver.profilePhoto || '',
                 role: "driver"
             });
+            setTimeout(() => {
+                navigate("/driver/auth/home");
+            }, 300);
 
-            navigate("/driver/auth/home");
         },
         onError: (error) => {
             setIsLoading(false);
@@ -395,15 +399,15 @@ export default function SignInDriver() {
                 )}
 
                 <Typography variant="body2" sx={{ mt: 2 }}>
-                    Don't have an account?{" "}
+                    Vous n'avez pas de compte ?{" "}
                     <a href="/driver/auth/signup" style={{ color: "#1976d2", textDecoration: "none" }}>
-                        Sign up
+                        S'inscrire
                     </a>
                 </Typography>
 
                 <Typography variant="body2" sx={{ mt: 1 }}>
-                    <a href="/driver/auth/reset-password" style={{ color: "#1976d2", textDecoration: "none" }}>
-                        Forgot password?
+                    <a href="/driver/auth/forgotPassword" style={{ color: "#1976d2", textDecoration: "none" }}>
+                        Mot de passe oubliée?
                     </a>
                 </Typography>
             </Paper>

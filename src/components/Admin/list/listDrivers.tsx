@@ -40,6 +40,12 @@ interface Driver {
     password: string;
     confirmPassword?: string;
     vehicleId: number;
+    vehicle:{
+        id: number;
+        numbrPlaces:number;
+        vehicleNumber:number;
+    }
+    availablePlaces: number;
     routeId: number;
     role:"driver";
 }
@@ -93,7 +99,7 @@ export default function DriversList() {
 
     const handleSaveChanges = () => {
         if (selectedDriver?.id && editedDriver) {
-            updateDriver({ id: selectedDriver.id, updatedData: editedDriver }, {
+            updateDriver({ id: selectedDriver.id, updatedData: editedDriver}, {
                 onSuccess: () => {
                     setEditDialogOpen(false);
                 }
@@ -136,7 +142,13 @@ export default function DriversList() {
             phone: newDriver.phone || '',
             password: newDriver.password || '',
             vehicleId:newDriver.vehicleId || 0,
+            vehicle:{
+                id:newDriver.vehicle?.id || 0,
+                numbrPlaces:newDriver.vehicle?.numbrPlaces || 0,
+                vehicleNumber:newDriver.vehicle?.vehicleNumber || 0,
+            },
             routeId:newDriver.routeId || 0,
+            availablePlaces:newDriver.availablePlaces || 0,
             role:"driver",
             confirmPassword: newDriver.confirmPassword,
         };
@@ -160,9 +172,9 @@ export default function DriversList() {
         <Paper sx={{ p: 3, mt: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                 <Typography variant="h5">Liste des Chauffeurs</Typography>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                    <Button variant="contained" color="primary" onClick={handleAddDriver}>Ajout Driver</Button>
-                </Box>
+                {/*<Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>*/}
+                {/*    <Button variant="contained" color="primary" onClick={handleAddDriver}>Ajout Driver</Button>*/}
+                {/*</Box>*/}
             </Box>
 
             <TextField
@@ -182,14 +194,15 @@ export default function DriversList() {
                             <TableCell>Nom</TableCell>
                             <TableCell>Téléphone</TableCell>
                             <TableCell>Email</TableCell>
-                            <TableCell>Vehicle number</TableCell>
+                            <TableCell>Nombre de véhicule</TableCell>
                             <TableCell align="right">Actions</TableCell>
                         </TableRow>
                     </TableHead>
                     <TableBody>
                         {filteredDrivers.length > 0 ? (
                             filteredDrivers.map((driver) => {
-                                const vehicle = vehicles.find(v => v.id === driver.vehicleId);
+                                // const vehicle = vehicles.find(v => v.id === driver.vehicleId);
+                                const vehicle = vehicles.find(v => v.id === driver.vehicle?.id);
                                 return (
                                     <TableRow key={driver.id}>
                                         <TableCell>{driver.username}</TableCell>

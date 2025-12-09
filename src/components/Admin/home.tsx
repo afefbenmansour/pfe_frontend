@@ -48,7 +48,7 @@ import DriversList from "./list/listDrivers";
 import {useNavigate} from "react-router-dom";
 import ReservationsPage from "./list/reservationAdmin";
 import SettingsAdmin from "./list/settingsAdmin";
-import {useDrivers, useReservations, useVehicles} from "../../api";
+import {Driver, useDrivers, useNotifications, useReservations, useVehicles} from "../../api";
 import EventIcon from "@mui/icons-material/Event";
 import TrajetsAdmin from "./list/TrajetsAdmin";
 
@@ -86,6 +86,11 @@ const Main = styled('main', { shouldForwardProp: (prop) => prop !== 'open' })<{
 const Dashboard = ({ stats, recentBookings }: any) => {
     const { data: vehicles } = useVehicles();
     const { data: drivers = [] } = useDrivers();
+    const [searchTerm, setSearchTerm] = useState('');
+    const filteredVehicles = vehicles?.filter(vehicle =>
+        vehicle.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        vehicle.model.toLowerCase().includes(searchTerm.toLowerCase())
+    );
     return (
     <>
         <Typography variant="h4" sx={{ mb: 3 }}>Tableau de bord Transport</Typography>
@@ -123,8 +128,9 @@ const Dashboard = ({ stats, recentBookings }: any) => {
                         {/*<Button variant="contained" size="small">Voir tout</Button>*/}
                     </Box>
                     <Grid container spacing={3}>
-                        {vehicles?.map((vehicle: any) => {
-                            const driver = drivers.find((d: any) => d.id === vehicle.driverId) || vehicle.driver;
+                        {vehicles?.map((vehicle) => {
+                            console.log(vehicle);
+                            const driver = drivers.find(d=> d.id === vehicle.driver?.id) ;
 
                             return (
                                 <Grid item xs={12} sm={6} key={vehicle.id}>
@@ -147,23 +153,23 @@ const Dashboard = ({ stats, recentBookings }: any) => {
                                                         {vehicle.location}
                                                     </Typography>
                                                 </Grid>
-                                                <Grid item xs={6}>
-                                                    <Typography variant="body2" color="text.secondary">
-                                                        <ScheduleIcon fontSize="small" sx={{ verticalAlign: 'middle', mr: 0.5 }} />
-                                                        {vehicle.status}
-                                                    </Typography>
-                                                </Grid>
+                                                {/*<Grid item xs={6}>*/}
+                                                {/*    <Typography variant="body2" color="text.secondary">*/}
+                                                {/*        <ScheduleIcon fontSize="small" sx={{ verticalAlign: 'middle', mr: 0.5 }} />*/}
+                                                {/*        {vehicle.status}*/}
+                                                {/*    </Typography>*/}
+                                                {/*</Grid>*/}
                                                 <Grid item xs={6}>
                                                     <Typography variant="body2" color="text.secondary">
                                                         Capacité: {vehicle.numbrPlaces}
                                                     </Typography>
                                                 </Grid>
-                                                <Grid item xs={6}>
-                                                    <Typography variant="body2">
-                                                        <PeopleIcon fontSize="small" color="warning" sx={{ verticalAlign: 'middle', mr: 0.5 }} />
-                                                        {driver ? `${driver.username} ` : 'Non assigné'}
-                                                    </Typography>
-                                                </Grid>
+                                                {/*<Grid item xs={6}>*/}
+                                                {/*    <Typography variant="body2">*/}
+                                                {/*        <PeopleIcon fontSize="small" color="warning" sx={{ verticalAlign: 'middle', mr: 0.5 }} />*/}
+                                                {/*        {driver ?  driver.username || driver.email : '--'}*/}
+                                                {/*    </Typography>*/}
+                                                {/*</Grid>*/}
                                             </Grid>
                                         </CardContent>
                                     </Card>
@@ -176,25 +182,25 @@ const Dashboard = ({ stats, recentBookings }: any) => {
                 </Paper>
             </Grid>
 
-            <Grid item xs={12} md={4}>
-                <Paper sx={{ p: 3 }}>
-                    <Typography variant="h6" sx={{ mb: 3 }}>Dernières réservations</Typography>
-                    <Stack spacing={2}>
-                        {recentBookings.map((booking: any) => (
-                            <Box key={booking.id} sx={{ p: 2, border: '1px solid #eee', borderRadius: 1 }}>
-                                <Typography variant="subtitle2">{booking.client}</Typography>
-                                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                                    {booking.pickup} → {booking.destination}
-                                </Typography>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-                                    <Typography variant="body2">{booking.date}</Typography>
-                                    <Typography variant="subtitle2">{booking.amount}</Typography>
-                                </Box>
-                            </Box>
-                        ))}
-                    </Stack>
-                </Paper>
-            </Grid>
+            {/*<Grid item xs={12} md={4}>*/}
+            {/*    <Paper sx={{ p: 3 }}>*/}
+            {/*        <Typography variant="h6" sx={{ mb: 3 }}>Dernières réservations</Typography>*/}
+            {/*        <Stack spacing={2}>*/}
+            {/*            {recentBookings.map((booking: any) => (*/}
+            {/*                <Box key={booking.id} sx={{ p: 2, border: '1px solid #eee', borderRadius: 1 }}>*/}
+            {/*                    <Typography variant="subtitle2">{booking.client}</Typography>*/}
+            {/*                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>*/}
+            {/*                        {booking.pickup} → {booking.destination}*/}
+            {/*                    </Typography>*/}
+            {/*                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>*/}
+            {/*                        <Typography variant="body2">{booking.date}</Typography>*/}
+            {/*                        <Typography variant="subtitle2">{booking.amount}</Typography>*/}
+            {/*                    </Box>*/}
+            {/*                </Box>*/}
+            {/*            ))}*/}
+            {/*        </Stack>*/}
+            {/*    </Paper>*/}
+            {/*</Grid>*/}
         </Grid>
 
         {/*<Paper sx={{ p: 3, mt: 3, height: 300, display: 'flex',*/}
@@ -210,6 +216,7 @@ export default function TransportApp() {
     const { data: vehicles = [] } = useVehicles();
     const { data: drivers = [] } = useDrivers();
     const {data:reservation = []} = useReservations();
+    const { data: notifications = [] } = useNotifications();
     const [open, setOpen] = React.useState(true);
     const [currentView, setCurrentView] = React.useState('dashboard');
     const availableVehicles = vehicles.filter(v => v.status === 'available').length;
@@ -217,7 +224,8 @@ export default function TransportApp() {
     const totalDrivers = drivers.length;
     const totalReservations = reservation.length;
     const availableDrivers = drivers.filter(d => d.status === 'Available').length;
-
+    const handleNotifMenuOpen = (event: React.MouseEvent<HTMLButtonElement>) => setNotifAnchorEl(event.currentTarget);
+    const handleNotifMenuClose = () => setNotifAnchorEl(null);
     // Données mock
     const stats = [
         {
@@ -259,7 +267,7 @@ export default function TransportApp() {
     const menuItems = [
         { text: 'Tableau de bord', icon: <DashboardIcon />, view: 'dashboard' },
         { text: 'Réservations', icon: <BookingIcon />, view: 'bookings' },
-        { text: 'Drivers', icon: <PeopleIcon />, view: 'drivers' },
+        { text: 'Chauffeurs', icon: <PeopleIcon />, view: 'drivers' },
         { text: 'Clients', icon: <AccountIcon />, view: 'clients' },
         { text: 'Route', icon: <FleetIcon />, view: 'route' },
 
@@ -287,7 +295,10 @@ export default function TransportApp() {
     };
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const openMenu = Boolean(anchorEl);
+    const [notifAnchorEl, setNotifAnchorEl] = useState<null | HTMLElement>(null);
 
+
+    const openNotifMenu = Boolean(notifAnchorEl);
     const handleMenuOpen = (event: React.MouseEvent<HTMLButtonElement>) => {
         setAnchorEl(event.currentTarget);
     };
@@ -367,11 +378,31 @@ export default function TransportApp() {
                         </IconButton>
 
                         <Stack direction="row" spacing={2} alignItems="center">
-                            <IconButton>
-                                <Badge badgeContent={3} color="error">
+                            <IconButton onClick={handleNotifMenuOpen}>
+                                <Badge badgeContent={notifications.length} color="error">
                                     <NotificationsIcon />
                                 </Badge>
                             </IconButton>
+                            <Menu
+                                anchorEl={notifAnchorEl}
+                                open={openNotifMenu}
+                                onClose={handleNotifMenuClose}
+                                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                            >
+                                {notifications.length > 0 ? (
+                                    notifications.map((notif) => (
+                                        <MenuItem key={notif.id} onClick={handleNotifMenuClose}>
+                                            <ListItemText
+                                                primary={notif.message}
+                                                secondary={new Date(notif.date).toLocaleDateString()}
+                                            />
+                                        </MenuItem>
+                                    ))
+                                ) : (
+                                    <MenuItem disabled>Aucune notification</MenuItem>
+                                )}
+                            </Menu>
                             <Button
                                 variant="outlined"
                                 startIcon={<AccountIcon />}

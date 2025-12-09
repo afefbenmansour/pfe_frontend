@@ -14,28 +14,14 @@ import {
     IconButton,
 } from '@mui/material';
 import { Add, Edit, Delete } from '@mui/icons-material';
-import { fetchRoutes, updateRoute, deleteRoute, useCreateRoute, useRoutes } from "../../../api";
+import { fetchRoutes, updateRoute, deleteRoute, useCreateRoute, useRoutes, Route } from "../../../api";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { useForm, SubmitHandler } from "react-hook-form";
-
-interface Route {
-    id: number;
-    departure: string;
-    destination: string;
-    price:string;
-}
-
-interface RouteForm {
-    id?: number;
-    departure: string;
-    destination: string;
-    price:string;
-}
 
 type FormData = {
     departure: string;
     destination: string;
-    price:string;
+    price: number;
 };
 
 export default function RoutesAdmin() {
@@ -43,14 +29,14 @@ export default function RoutesAdmin() {
     const { data: routes = [] } = useRoutes();
     const [search, setSearch] = useState('');
     const [openDialog, setOpenDialog] = useState(false);
-    const [currentRoute, setCurrentRoute] = useState<RouteForm>({ departure: '', destination: '' , price:''});
+    const [currentRoute, setCurrentRoute] = useState<Route>({ id: 0, departure: '', destination: '', price: 0 });
     const [isEditing, setIsEditing] = useState(false);
 
-    const { register, handleSubmit, reset, setValue } = useForm<FormData>();
+    const { register, handleSubmit, reset } = useForm<FormData>();
 
     const createMutation = useCreateRoute();
     const updateMutation = useMutation({
-        mutationFn: (updatedRoute: RouteForm) =>
+        mutationFn: (updatedRoute: Route) =>
             updateRoute(updatedRoute.id!, updatedRoute.departure, updatedRoute.destination, updatedRoute.price),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['routes'] });
@@ -66,12 +52,12 @@ export default function RoutesAdmin() {
 
     const filteredRoutes = routes.filter(route =>
         route.departure.toLowerCase().includes(search.toLowerCase()) ||
-        route.destination.toLowerCase().includes(search.toLowerCase()||
-        route.price)
+        route.destination.toLowerCase().includes(search.toLowerCase()) ||
+        route.price.toString().includes(search)
     );
 
     const handleAddClick = () => {
-        setCurrentRoute({ departure: '', destination: '', price:'' });
+        setCurrentRoute({ id: 0, departure: '', destination: '', price: 0 });
         setIsEditing(false);
         setOpenDialog(true);
         reset();
@@ -84,6 +70,7 @@ export default function RoutesAdmin() {
         reset({
             departure: route.departure,
             destination: route.destination,
+            price: route.price,
         });
     };
 
@@ -96,10 +83,16 @@ export default function RoutesAdmin() {
             if (isEditing && currentRoute.id) {
                 await updateMutation.mutateAsync({
                     id: currentRoute.id,
-                    ...data,
+                    departure: data.departure,
+                    destination: data.destination,
+                    price: Number(data.price) // Conversion explicite en nombre
                 });
             } else {
-                await createMutation.mutateAsync(data);
+                await createMutation.mutateAsync({
+                    departure: data.departure,
+                    destination: data.destination,
+                    price: Number(data.price) // Conversion explicite en nombre
+                });
             }
             setOpenDialog(false);
             reset();
@@ -131,35 +124,28 @@ export default function RoutesAdmin() {
                     sx={{ mb: 3 }}
                 />
                 <Grid container spacing={2}>
-                    {filteredRoutes.map((route) => {
-                        return (
-                            <Grid item xs={12} key={route.id}>
-                                <Paper sx={{p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                                    <Stack spacing={0.5}>
-                                        <Typography variant="body2" color="text.secondary">
-                                            {route.departure} → {route.destination}
-                                        </Typography>
-                                    </Stack>
-                                    <Stack>price: {route.price}DT</Stack>
-                                    <Stack direction="row" spacing={1}>
-                                        <IconButton
-                                            color="primary"
-                                            onClick={() => handleEditClick(route)}
-                                        >
-                                            <Edit/>
-                                        </IconButton>
-                                        <IconButton
-                                            color="error"
-                                            onClick={() => handleDeleteClick(route.id)}
-                                        >
-                                            <Delete/>
-                                        </IconButton>
-                                    </Stack>
-                                </Paper>
-                            </Grid>
-                        )
-
-                    })}
+                    {filteredRoutes.map((route) => (
+                        <Grid item xs={12} key={route.id}>
+                            <Paper sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Stack spacing={0.5}>
+                                    <Typography variant="body2" color="text.secondary">
+                                        {route.departure} → {route.destination}
+                                    </Typography>
+                                    <Typography variant="body2">
+                                        {route.price} DT
+                                    </Typography>
+                                </Stack>
+                                <Stack direction="row" spacing={1}>
+                                    <IconButton color="primary" onClick={() => handleEditClick(route)}>
+                                        <Edit />
+                                    </IconButton>
+                                    <IconButton color="error" onClick={() => handleDeleteClick(route.id)}>
+                                        <Delete />
+                                    </IconButton>
+                                </Stack>
+                            </Paper>
+                        </Grid>
+                    ))}
                 </Grid>
             </Paper>
 
@@ -183,19 +169,22 @@ export default function RoutesAdmin() {
                                 fullWidth
                             />
                             <TextField
-                                {...register("price", { required: true })}
-                                label="Price"
+                                {...register("price", {
+                                    required: true,
+                                    valueAsNumber: true,
+                                    validate: value => !isNaN(value) || "Veuillez entrer un nombre valide"
+                                })}
+                                label="Prix (DT)"
+                                type="number"
                                 defaultValue={currentRoute.price}
                                 fullWidth
+                                inputProps={{ step: "0.01" }}
                             />
                         </Stack>
                     </DialogContent>
                     <DialogActions>
                         <Button onClick={() => setOpenDialog(false)}>Annuler</Button>
-                        <Button
-                            type="submit"
-                            variant="contained"
-                        >
+                        <Button type="submit" variant="contained">
                             {isEditing ? 'Modifier' : 'Ajouter'}
                         </Button>
                     </DialogActions>
@@ -204,3 +193,9 @@ export default function RoutesAdmin() {
         </Box>
     );
 }
+
+
+
+
+
+

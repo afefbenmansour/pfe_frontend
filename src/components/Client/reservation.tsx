@@ -20,7 +20,11 @@ import {
     Stepper,
     Step,
     StepLabel,
-    CircularProgress, Stack, Chip, Badge, Avatar
+    CircularProgress,
+    Stack,
+    Chip,
+    Badge,
+    Avatar
 } from "@mui/material";
 import {
     GoogleMap,
@@ -35,10 +39,13 @@ import {
     Route,
     DirectionsBus,
     CheckCircle,
-    ConfirmationNumber, DirectionsCar, Notifications
+
+    DirectionsCar,
+
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
-import {useAuth} from "../../context/AuthContext";
+import { useAuth } from "../../context/AuthContext";
+import { useNotifications, useRoutes } from "../../api";
 
 const apiKey = "AIzaSyDnB5FuiHs6YAlsDx_o0drlGXLjfTmCThY";
 
@@ -50,11 +57,10 @@ interface Route {
 }
 
 interface Trajet {
-    id: string;
-    name: string;
+    id: number;
+    departure: string;
+    destination: string;
     price: number;
-    availableSeats: number;
-    departureTime: string;
 }
 
 export default function Reservation() {
@@ -63,30 +69,39 @@ export default function Reservation() {
     const [isLoading, setIsLoading] = useState(false);
     const [activeStep, setActiveStep] = useState(0);
     const steps = ['Choisir destination', 'Sélectionner trajet', 'Confirmer réservation'];
-    const [notifications, setNotifications] = React.useState([
-        "Client 1 reserved a spot for Morning Ride",
-        "Client 2 reserved a spot for Lunch Ride",
-    ]);
+    const { data: notifications = [] } = useNotifications();
+
     const [selectedLocation, setSelectedLocation] = useState({
         lat: 34,
         lng: 9,
         address: ""
     });
-    const [route, setRoute] = useState("");
-    const [trajet, setTrajet] = useState<Trajet | null>(null);
-    const [availableRoutes, setAvailableRoutes] = useState<Route[]>([]);
-    const [availableTrajets, setAvailableTrajets] = useState<Trajet[]>([]);
-    const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
 
+    const [selectedRouteId, setSelectedRouteId] = useState("");
+    const [selectedTrajet, setSelectedTrajet] = useState<Trajet | null>(null);
+    const [availableRoutes, setAvailableRoutes] = useState<Route[]>([]);
+    const [autocomplete, setAutocomplete] = useState<google.maps.places.Autocomplete | null>(null);
+    const { data: routes = [] } = useRoutes();
+
+    // Données de test
     const allRoutes: Route[] = [
         {
             id: "1",
             name: "GP1",
             destination: "Gabès",
             trajets: [
-                { id: "A1", name: "Gabès - Tunis", price: 25, availableSeats: 4, departureTime: "08:00" },
-                { id: "A2", name: "Gabès - Sousse", price: 20, availableSeats: 2, departureTime: "10:30" },
-                { id: "A3", name: "Gabès - Mednine", price: 15, availableSeats: 0, departureTime: "14:00" },
+                {  id: 1,
+                    departure: "Gabès",
+                    destination: "Tunis a Kairouan",
+                    price: 32.450 },
+                {  id: 2,
+                    departure: "Gabès",
+                    destination: "Sfax a Skhira",
+                    price: 12.250 },
+                {  id: 3,
+                    departure: "Gabès",
+                    destination: "Sousse a Kairouan",
+                    price: 22.300 },
             ]
         },
         {
@@ -94,14 +109,99 @@ export default function Reservation() {
             name: "Autoroute",
             destination: "Gabès",
             trajets: [
-                { id: "B1", name: "Gabès - Tunis", price: 30, availableSeats: 3, departureTime: "07:00" },
-                { id: "B2", name: "Gabès - Sousse", price: 22, availableSeats: 5, departureTime: "11:00" },
+                {  id: 1,
+                    departure: "Gabès",
+                    destination: "Tunis",
+                    price: 32.450 },
+                {  id: 2,
+                    departure: "Gabès",
+                    destination: "Sfax",
+                    price: 12.250 },
+                {  id: 3,
+                    departure: "Gabès",
+                    destination: "Sousse",
+                    price: 22.300 },
+                {  id: 4,
+                    departure: "Gabès",
+                    destination: "kairouan",
+                    price: 17.450 },
+                {  id: 5,
+                    departure: "Gabès",
+                    destination: "Tatouine",
+                    price: 11.300 },
+                {  id: 6,
+                    departure: "Gabès",
+                    destination: "Mednine",
+                    price: 7.050 },
+                {  id: 7,
+                    departure: "Gabès",
+                    destination: "Zarzis",
+                    price: 12.700 },
+                {  id: 8,
+                    departure: "Gabès",
+                    destination: "BenGerden",
+                    price: 13.550 },
+                {  id: 9,
+                    departure: "Gabès",
+                    destination: "Kebili",
+                    price: 10.650 },
+                {  id: 10,
+                    departure: "Gabès",
+                    destination: "Douz",
+                    price: 13.350 },
+                {  id: 11,
+                    departure: "Gabès",
+                    destination: "Gafsa",
+                    price: 13.350 },
+                {  id: 12,
+                    departure: "Gabès",
+                    destination: "SidiBouzid",
+                    price: 15.100 },
+                {  id: 13,
+                    departure: "Gabès",
+                    destination: "Tozeur",
+                    price: 17.600 },
+                {  id: 14,
+                    departure: "Gabès",
+                    destination: "Gasserine",
+                    price: 20.650 },
+                {  id: 15,
+                    departure: "Gabès",
+                    destination: "Djerba",
+                    price: 14.550 },
+                {  id: 16,
+                    departure: "Gabès",
+                    destination: "Skhira",
+                    price: 4.650 },
             ]
         },
     ];
+    // const allRoutes: Route[] = [
+    //     {
+    //         id: "1",
+    //         name: "Autoroute",
+    //         destination: "Gabès",
+    //         trajets: [
+    //             {
+    //                 id: 1,
+    //                 departure: "Gabès",
+    //                 destination: "Tunis",
+    //                 price: 35
+    //             },
+    //             {
+    //                 id: 2,
+    //                 departure: "Gabès",
+    //                 destination: "Djerba",
+    //                 price: 14
+    //             }
+    //         ]
+    //     },
+    //
+    // ];
 
     const navigate = useNavigate();
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+    const { currentUser: client, logout } = useAuth();
 
     const onLoad = (auto: google.maps.places.Autocomplete) => {
         setAutocomplete(auto);
@@ -130,54 +230,44 @@ export default function Reservation() {
                 address.toLowerCase().includes(route.destination.toLowerCase())
             );
             setAvailableRoutes(matchedRoutes);
-            setAvailableTrajets([]);
-            setRoute("");
-            setTrajet(null);
+            setSelectedRouteId("");
+            setSelectedTrajet(null);
             setIsLoading(false);
         }, 1000);
     };
 
     const handleRouteChange = (e: any) => {
-        const selectedRouteId = e.target.value;
-        setRoute(selectedRouteId);
-        const selectedRoute = allRoutes.find(r => r.id === selectedRouteId);
-        if (selectedRoute) {
-            setAvailableTrajets(selectedRoute.trajets);
-            setTrajet(null);
-        }
+        const routeId = e.target.value;
+        setSelectedRouteId(routeId);
+        setSelectedTrajet(null);
     };
 
     const handleTrajetChange = (e: any) => {
-        const selectedTrajetId = e.target.value;
-        const selected = availableTrajets.find(t => t.id === selectedTrajetId);
-        setTrajet(selected || null);
-        setActiveStep(2);
+        const trajetId = e.target.value;
+        const selectedRoute = availableRoutes.find(r => r.id === selectedRouteId);
+        if (selectedRoute) {
+            const trajet = selectedRoute.trajets.find(t => t.id === trajetId);
+            setSelectedTrajet(trajet || null);
+            setActiveStep(2);
+        }
     };
 
     const handleConfirmReservation = () => {
-        if (selectedLocation && route && trajet) {
+        if (selectedLocation && selectedRouteId && selectedTrajet) {
             setIsLoading(true);
             setTimeout(() => {
                 navigate("/availability", {
                     state: {
                         location: selectedLocation,
-                        route,
-                        trajet
+                        route: availableRoutes.find(r => r.id === selectedRouteId),
+                        trajet: selectedTrajet
                     }
                 });
                 setIsLoading(false);
             }, 1500);
         }
     };
-    const { currentUser: client, loading,isAuthenticated } = useAuth();
-    const {
-        username = client?.username || "username non défini",
-        name=client?.name || "Nom non défini",
-        vehicleNumber = client?.vehicleNumber || 1234,
-        phone = client?.phone || "Non renseigné",
-        availableSeats = client?.availableSeats || 0,
-        profilePhoto = client?.profilePhoto || ""
-    } = client || {};
+
     const handleMenu = (event: React.MouseEvent<HTMLElement>) => {
         setAnchorEl(event.currentTarget);
     };
@@ -192,7 +282,7 @@ export default function Reservation() {
                 return (
                     <Box sx={{ width: '100%' }}>
                         <Typography variant="h6" gutterBottom sx={{ mb: 2 }}>
-                            Où souhaitez-vous aller ?
+                            Donner localisation
                         </Typography>
                         <Autocomplete onLoad={onLoad} onPlaceChanged={onPlaceChanged}>
                             <TextField
@@ -224,7 +314,7 @@ export default function Reservation() {
 
                         <Select
                             fullWidth
-                            value={route}
+                            value={selectedRouteId}
                             onChange={handleRouteChange}
                             displayEmpty
                             variant="outlined"
@@ -248,14 +338,14 @@ export default function Reservation() {
                             ))}
                         </Select>
 
-                        {route && (
+                        {selectedRouteId && (
                             <Select
                                 fullWidth
-                                value={trajet?.id || ""}
+                                value={selectedTrajet?.id || ""}
                                 onChange={handleTrajetChange}
                                 displayEmpty
                                 variant="outlined"
-                                disabled={availableTrajets.length === 0 || isLoading}
+                                disabled={isLoading}
                                 startAdornment={
                                     <InputAdornment position="start">
                                         <DirectionsBus color="primary" />
@@ -263,20 +353,19 @@ export default function Reservation() {
                                 }
                             >
                                 <MenuItem value="" disabled>
-                                    {availableTrajets.length === 0
-                                        ? "Sélectionnez d'abord une route"
-                                        : "Choisissez un trajet"}
+                                    Choisissez un trajet
                                 </MenuItem>
-                                {availableTrajets.map((trajet) => (
-                                    <MenuItem
-                                        key={trajet.id}
-                                        value={trajet.id}
-                                        disabled={trajet.availableSeats === 0}
-                                    >
-                                        {trajet.name} - {trajet.departureTime} - {trajet.price}€
-                                        {trajet.availableSeats === 0 ? " (Complet)" : ` (${trajet.availableSeats} places)`}
-                                    </MenuItem>
-                                ))}
+                                {availableRoutes
+                                    .find(r => r.id === selectedRouteId)
+                                    ?.trajets.map((trajet) => (
+                                        <MenuItem
+                                            key={trajet.id}
+                                            value={trajet.id}
+                                        >
+                                            {trajet.departure} → {trajet.destination}
+                                            (Tarif : {trajet.price}DT)
+                                        </MenuItem>
+                                    ))}
                             </Select>
                         )}
                     </Box>
@@ -288,7 +377,6 @@ export default function Reservation() {
                         <Typography variant="h6" gutterBottom sx={{ mb: 2 }}>
                             Confirmez votre réservation
                         </Typography>
-
                         <Card sx={{ mb: 3 }}>
                             <CardContent>
                                 <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
@@ -298,13 +386,13 @@ export default function Reservation() {
                                     <strong>Destination:</strong> {selectedLocation.address}
                                 </Typography>
                                 <Typography>
-                                    <strong>Trajet:</strong> {trajet?.name}
+                                    <strong>Départ:</strong> {selectedTrajet?.departure}
                                 </Typography>
                                 <Typography>
-                                    <strong>Heure de départ:</strong> {trajet?.departureTime}
+                                    <strong>Arrivée:</strong> {selectedTrajet?.destination}
                                 </Typography>
                                 <Typography>
-                                    <strong>Prix:</strong> {trajet?.price}€
+                                    <strong>Prix:</strong> {selectedTrajet?.price} DT
                                 </Typography>
                             </CardContent>
                         </Card>
@@ -313,7 +401,7 @@ export default function Reservation() {
                             fullWidth
                             variant="contained"
                             onClick={handleConfirmReservation}
-                            disabled={!trajet || isLoading}
+                            disabled={!selectedTrajet || isLoading}
                             startIcon={isLoading ? <CircularProgress size={24} /> : <CheckCircle />}
                         >
                             {isLoading ? "Traitement..." : "Confirmer la réservation"}
@@ -357,11 +445,11 @@ export default function Reservation() {
                                 display: { xs: 'none', md: 'flex' }
                             }}
                         />
-                        <IconButton color="inherit">
-                            <Badge badgeContent={notifications.length} color="error">
-                                <Notifications />
-                            </Badge>
-                        </IconButton>
+                        {/*<IconButton color="inherit">*/}
+                        {/*    <Badge badgeContent={notifications.length} color="error">*/}
+                        {/*        <Notifications />*/}
+                        {/*    </Badge>*/}
+                        {/*</IconButton>*/}
 
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <Typography variant="body1" color="inherit" sx={{
@@ -369,11 +457,34 @@ export default function Reservation() {
                                 display: { xs: 'none', sm: 'block' },
                                 textTransform: 'capitalize'
                             }}>
-                                {username} {name}
+                                {client?.username || "Utilisateur"}
                             </Typography>
                             <IconButton edge="end" color="inherit" onClick={handleMenu}>
-                                <Avatar src={profilePhoto || ''} sx={{ width: 32, height: 32 }} />
+                                <Avatar src={client?.profilePhoto || ''} sx={{ width: 32, height: 32 }} />
                             </IconButton>
+                            <Menu
+                                anchorEl={anchorEl}
+                                open={Boolean(anchorEl)}
+                                onClose={handleClose}
+                                anchorOrigin={{
+                                    vertical: 'bottom',
+                                    horizontal: 'right',
+                                }}
+                                transformOrigin={{
+                                    vertical: 'top',
+                                    horizontal: 'right',
+                                }}
+                            >
+                                <MenuItem
+                                    onClick={() => {
+                                        handleClose();
+                                        logout();
+                                        navigate("/client/auth/SignIn");
+                                    }}
+                                >
+                                    Déconnexion
+                                </MenuItem>
+                            </Menu>
                         </Box>
                     </Stack>
                 </Toolbar>
@@ -399,7 +510,9 @@ export default function Reservation() {
                     >
                         {scriptLoaded ? (
                             <Grid container spacing={3}>
-                                <Grid item xs={12} md={6}>{renderStepContent(activeStep)}</Grid>
+                                <Grid item xs={12} md={6}>
+                                    {renderStepContent(activeStep)}
+                                </Grid>
                                 <Grid item xs={12} md={6}>
                                     <Box sx={{ height: "400px", borderRadius: "12px", overflow: "hidden" }}>
                                         <GoogleMap

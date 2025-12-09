@@ -20,12 +20,12 @@ import DriverHome from "./components/Driver/driverHome";
 import ResetPasswordConfirm from "./components/Client/auth/ResetPasswordConfirm";
 import ForgotPassword from "./components/Client/auth/ForgotPassword";
 import Availability from "./components/Driver/availability";
-import {PlacesProvider} from "./components/Driver/PlacesContext";
 import {AuthProvider} from "./context/AuthContext";
 import LoginPage from "./components/Admin/auth/LoginPage";
 import ViewReservation from "./components/Driver/Consulter";
 import Consulte from "./components/Driver/Consulter";
 import SettingsProfile from "./components/Client/auth/SettingsProfile";
+import SignUpAdmin from "./components/Admin/auth/SignUpAdmin";
 
 
 
@@ -35,15 +35,24 @@ export default function App() {
     return (
         <QueryClientProvider client={queryClient}>
            <AuthProvider>
-            <PlacesProvider>
+            {/*<PlacesProvider >*/}
                 <Routes>
                     {/* Auth Routes */}
                     <Route path="/client/auth/signup" element={<SignUp />} />
                     <Route path="/client/auth/signin" element={<SignIn />} />
-                    <Route path="/client/auth/resetpassword" element={<ResetPassword />} />
+                    <Route path="/client/payment/payment" element={<Payment />} />
+                    <Route path="/client/payment/paymentCarte" element={<PaymentCarte />} />
+                    <Route path="/client/auth/resetPassword" element={<ResetPassword />} />
+                    <Route path="/client/auth/resetPasswordConfirm" element={<ResetPasswordConfirm />} />
+                    <Route path="/client/auth/forgotPassword" element={<ForgotPassword />} />
+
+
+                    <Route path="/driver/auth/resetpassword" element={<ResetPassword />} />
                     <Route path="/driver/auth/signIn" element={<SignInDriver />} />
                     <Route path="/driver/auth/signUp" element={<SignUpDriver />} />
                     <Route path="/driver/auth/home" element={<DriverHome />} />
+                    <Route path="/driver/auth/resetPasswordConfirm" element={<ResetPasswordConfirm />} />
+                    <Route path="/driver/auth/forgotPassword" element={<ForgotPassword />} />
 
                     {/* Main Routes */}
                     <Route path="/home" element={<Home />} />
@@ -51,7 +60,7 @@ export default function App() {
                     <Route path="/clients" element={<ClientsList />} />
                     <Route path="/drivers" element={<DriversList />} />
                     <Route path="/loginPage" element={<LoginPage />} />
-                    <Route path="/consulte" element={<Consulte />} />
+                    <Route path="/signup" element={<SignUpAdmin />} />
 
                     {/* Login Route */}
                     <Route path="/" element={<Login />} />
@@ -60,13 +69,9 @@ export default function App() {
 
                     <Route path="/profile" element={<Profile />} />
                     <Route path="/settings" element={<SettingsProfile />} />
-                    <Route path="/client/payment/payment" element={<Payment />} />
-                    <Route path="/client/payment/paymentCarte" element={<PaymentCarte />} />
-                    <Route path="/client/auth/resetPassword" element={<ResetPassword />} />
-                    <Route path="/client/auth/resetPasswordConfirm" element={<ResetPasswordConfirm />} />
-                    <Route path="/client/auth/forgotPassword" element={<ForgotPassword />} />
+
                 </Routes>
-            </PlacesProvider>
+            {/*</PlacesProvider>*/}
            </AuthProvider>
         </QueryClientProvider>
     );

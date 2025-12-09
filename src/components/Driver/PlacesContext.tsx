@@ -1,47 +1,51 @@
-import React, { createContext, useState, useContext, ReactNode } from 'react';
+import React, {createContext, useState, useContext, ReactNode, useEffect} from 'react';
+import {getReservationByVehicle, getVehiclePlace} from "../../api";
 
 // Définir le type des données des places
 interface Place {
     vehicleId: number;
     driverName: string;
-    availableSeats: number;
+    numbrPlaces: number;
+
 }
 
 interface PlacesContextType {
-    places: Place[];
-    updatePlace: (id: number, value: number) => void;
+    availablePlaces: number;
+    updateAvailablePlace: (value:number) => void;
+    vehicleId: number;
 }
 
-// Créer un contexte pour gérer l'état des places
-const PlacesContext = createContext<PlacesContextType | undefined>(undefined);
 
-// Hook personnalisé pour accéder au contexte
-export const usePlaces = () => {
-    const context = useContext(PlacesContext);
+const AvailableVehiclePlacesContext = createContext<PlacesContextType | undefined>(undefined);
+
+
+export const useAvailableVehiclePlace = () => {
+    const context = useContext(AvailableVehiclePlacesContext);
     if (!context) {
         throw new Error("usePlaces must be used within a PlacesProvider");
     }
     return context;
 };
 
-// Provider pour entourer l'application et gérer l'état global des places
-export const PlacesProvider = ({ children }: { children: ReactNode }) => {
-    const [places, setPlaces] = useState<Place[]>([
-        { vehicleId: 1, driverName: 'Afef', availableSeats: 4 },
-    ]);
 
-    // Fonction pour mettre à jour le nombre de places disponibles
-    const updatePlace = (vehicleId: number, value: number) => {
-        setPlaces((prevPlaces) =>
-            prevPlaces.map((place) =>
-                place.vehicleId === vehicleId ? { ...place, availableSeats: value } : place
-            )
-        );
+export const AvailableVehiclePlaceProvider = ({ children, vehicleId }: { children: ReactNode , vehicleId:number}) => {
+    const [availablePlaces, setAvailablePlaces] = useState<number>(0);
+
+   useEffect(() => {
+         // getVehiclePlace(vehicleId).then((places)=>{
+       // getReservationByVehicle(vehicleId).then((places)=>{
+       //     setAvailablePlaces(places);
+       // });
+         },[])
+
+
+    const updateAvailablePlace = ( value: number) => {
+      setAvailablePlaces(value);
     };
 
     return (
-        <PlacesContext.Provider value={{ places, updatePlace }}>
+        <AvailableVehiclePlacesContext.Provider value={{availablePlaces, updateAvailablePlace,vehicleId }}>
             {children}
-        </PlacesContext.Provider>
+        </AvailableVehiclePlacesContext.Provider>
     );
 };

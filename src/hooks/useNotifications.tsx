@@ -21,7 +21,7 @@ export function useNotifications() {
             } catch (error) {
                 console.error('Error fetching notifications', error);
             }
-        }, 5000); // Toutes les 5 secondes
+        }, 5000);
 
         return () => clearInterval(interval);
     }, [authToken]);

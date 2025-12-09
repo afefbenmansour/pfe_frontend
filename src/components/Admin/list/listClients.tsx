@@ -31,7 +31,7 @@ interface Client {
     phone: string;
     vehicleId: number;
     routeId: number;
-    availableSeats: number;
+    availablePlaces: number;
     confirmPassword?: string;
     role:"client";
 }
@@ -130,7 +130,7 @@ export default function ClientsList() {
             password: newClient.password || '',
             vehicleId: newClient.vehicleId || 0,
             routeId: newClient.routeId || 0,
-            availableSeats: newClient.availableSeats || 0,
+            availablePlaces: newClient.availablePlaces || 0,
             role: "client",
             confirmPassword: newClient.confirmPassword,
         };
@@ -149,7 +149,7 @@ export default function ClientsList() {
         <Paper sx={{ p: 3, mt: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                 <Typography variant="h5">Liste des Clients</Typography>
-                <Button variant="contained" color="primary" onClick={handleAddClient}>Ajout Client</Button>
+                {/*<Button variant="contained" color="primary" onClick={handleAddClient}>Ajout Client</Button>*/}
             </Box>
 
             <TextField

@@ -1,16 +1,18 @@
 import {createContext, useContext, ReactNode, useState, useEffect} from "react";
 
-interface User {
+export interface User {
     id: number;
     username: string;
     name:string;
     email: string;
-    vehicleNumber: number;
+    // vehicleNumber: number;
     phone:string;
-    availableSeats:number;
+    availablePlaces:number;
     routeId: number;
     profilePhoto:string;
-    role: "driver" | "client";
+    role: "driver"| "client"| "admin";
+    vehicleId: number;
+
 }
 
 interface AuthContextType {
@@ -35,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     //     setLoading(false);
     // };
     const login = (token: string, userData: User) => {
-        localStorage.setItem('authToken', token);
+        // localStorage.setItem('authToken', token);
         localStorage.setItem('userData', JSON.stringify(userData));
         setAuthToken(token);
         setCurrentUser(userData);
@@ -48,8 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     //     setLoading(true);
     // };
     const logout = () => {
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('userData');
+        // localStorage.removeItem('authToken');
+        // localStorage.removeItem('userData');
         setAuthToken(null);
         setCurrentUser(null);
         setLoading(false);
@@ -57,7 +59,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         const token = localStorage.getItem('authToken');
         const userData = localStorage.getItem('userData');
-
         if (token && userData) {
             setAuthToken(token);
             setCurrentUser(JSON.parse(userData));
@@ -76,6 +77,5 @@ export function useAuth() {
     if (!context) {
         throw new Error("useAuth must be used within an AuthProvider");
     }
-
     return context;
 }
